@@ -1,6 +1,8 @@
 import React from 'react';
 import type { Metadata } from 'next';
 import { AboutNavigationTabs } from '@/components/ui/about-navigation-tabs';
+import { AboutBannerHeading } from '@/components/ui/about-banner-heading';
+import { SITE_URL, DEFAULT_OG_IMAGE } from '@/lib/seo';
 
 export const metadata: Metadata = {
     title: {
@@ -11,7 +13,11 @@ export const metadata: Metadata = {
     openGraph: {
         title: 'About Department | SHAIDS ACPCE',
         description: 'Empowering students through academic excellence, innovation, and industry leadership in AI & DS at ACPCE Navi Mumbai.',
-        url: 'https://shaids-acpce.org/about/overview',
+        url: `${SITE_URL}/about/overview`,
+        siteName: 'SHAIDS ACPCE',
+        locale: 'en_US',
+        type: 'website',
+        images: [DEFAULT_OG_IMAGE],
     },
 };
 
@@ -20,12 +26,8 @@ export default function AboutLayout({ children }: { children: React.ReactNode })
         <div className="container mx-auto px-4 pt-32 pb-24 max-w-6xl">
             {/* About Section Header */}
             <div className="mb-10 text-center space-y-3">
-                <h1 className="text-2xl md:text-4xl lg:text-5xl font-black tracking-tight text-foreground leading-tight">
-                    Department of <br />
-                    <span className="text-gradient">Artificial Intelligence </span>
-                    &amp; <span className="text-gradient">Data Science</span>
-                </h1>
-                <p className="text-muted-foreground text-sm md:text-base max-w-2xl mx-auto opacity-80">
+                <AboutBannerHeading />
+                <p className="text-muted-foreground text-sm md:text-base max-w-2xl mx-auto">
                     Empowering students through academic excellence, innovation, and industry leadership.
                 </p>
             </div>
