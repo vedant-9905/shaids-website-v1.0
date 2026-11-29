@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  experimental: {
+    agentUpgrade: 'security',
+  },
   images: {
     qualities: [50, 75, 80, 85, 90, 100],
     remotePatterns: [
