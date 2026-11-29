@@ -48,3 +48,4 @@ While the SHAIDS Tech Team strives to keep all event schedules, resources, facul
 ## 6. Changes to Terms
 
 These Terms of Use may be updated at any time to reflect platform updates or departmental policies. Continued use of the platform or repository constitutes acceptance of the revised terms.
+

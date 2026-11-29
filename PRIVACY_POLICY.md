@@ -49,3 +49,4 @@ If any student, faculty member, or contributor wishes to update or remove their 
 ## 6. Policy Updates
 
 This Privacy Policy may be revised periodically as the platform evolves. Any updates will be reflected directly in this document.
+
