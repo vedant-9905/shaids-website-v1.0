@@ -44,7 +44,7 @@ SHAIDS is a full-stack, real-time web platform that serves as the digital hub fo
 
 | Layer | Technology |
 |---|---|
-| **Framework** | Next.js 16.4.0 (App Router, Turbopack) |
+| **Framework** | Next.js 16.4.6 (App Router, Turbopack) |
 | **Language** | TypeScript 5.x |
 | **UI Library** | React 19.3.0 |
 | **Styling** | Tailwind CSS 4.3.3, tailwindcss-animate |
@@ -349,6 +349,7 @@ Accessible at `/admin` with credential-based authentication.
 | **v1.4** | `v1.4` | Aug 2026 | Performance optimization, UI/UX polish, dead code removal, full documentation, production-ready cleanup |
 | **v1.5** | `main` | Oct 2026 | Framer Motion 14 interactive hover lifts & ambient spotlights; residual file cleanup; route & sitemap synchronization; Next.js 16.4 Turbopack verification |
 | **v1.6** | `main` | Oct 2026 | Full website optimization: 85% network query reduction via throttled heartbeat polling & debounced focus revalidation, `ContentContext` `useMemo` state memoization, comprehensive server component metadata across all 27 canonical routes, dynamic code-splitting for heavy modals (`ImageLightbox`, `ImageCropperModal`, `ShareModal`), Google Geist `display: swap`, GPU spring physics, clean vanilla Next.js configuration, and zero cache pollution |
+| **v1.7** | `main` | Nov 2026 | Next.js `16.4.6` security upgrade, Vercel Speed Insights integration, Admin session isolation (`AdminShell`), Supabase Realtime hardening, and dead-code/dependency cleanup |
 
 ---
 
