@@ -48,11 +48,15 @@ export function generateUUID(): string {
  */
 export async function uploadMediaFile(file: File, bucket = 'shaids-assets'): Promise<string> {
     if (isSupabaseConfigured && supabase) {
-        const fileExt = file.name.split('.').pop() || 'png';
+        const fileExt = file.name.split('.').pop()?.toLowerCase() || 'png';
         const fileName = `${Date.now()}_${Math.random().toString(36).substring(2, 9)}.${fileExt}`;
         const filePath = `uploads/${fileName}`;
 
-        const { error: uploadError } = await supabase.storage.from(bucket).upload(filePath, file);
+        const { error: uploadError } = await supabase.storage.from(bucket).upload(filePath, file, {
+            cacheControl: '3600',
+            contentType: file.type || undefined,
+            upsert: false,
+        });
 
         if (uploadError) {
             console.error('Supabase Storage Upload Error:', uploadError);
@@ -60,6 +64,9 @@ export async function uploadMediaFile(file: File, bucket = 'shaids-assets'): Pro
         }
 
         const { data } = supabase.storage.from(bucket).getPublicUrl(filePath);
+        if (!data?.publicUrl) {
+            throw new Error('Could not resolve public URL for uploaded media');
+        }
         return data.publicUrl;
     } else {
         // Local Fallback: Convert to Base64 Data URL
@@ -81,13 +88,15 @@ export async function deleteMediaFile(fileUrl?: string, bucket = 'shaids-assets'
 
     try {
         // Check if the URL is from Supabase Storage
-        if (!fileUrl.includes(`/storage/v1/object/public/${bucket}/`)) {
+        const marker = `/storage/v1/object/public/${bucket}/`;
+        if (!fileUrl.includes(marker)) {
             return false;
         }
 
-        // Extract the file path relative to the bucket
-        const filePath = fileUrl.split(`/storage/v1/object/public/${bucket}/`)[1];
-        if (!filePath) return false;
+        // Extract the file path relative to the bucket (strip query string if present)
+        const rawPath = fileUrl.split(marker)[1]?.split('?')[0];
+        if (!rawPath) return false;
+        const filePath = decodeURIComponent(rawPath);
 
         const { error } = await supabase.storage.from(bucket).remove([filePath]);
         if (error) {

@@ -196,33 +196,89 @@ const DEFAULT_HOME_CONFIG: HomeConfig = {
 
 const CACHE_KEY = 'shaids_content_cache_v2';
 
+function patchCacheSnapshot(patch: Record<string, unknown>) {
+    if (typeof window === 'undefined') return;
+    try {
+        const raw = window.localStorage.getItem(CACHE_KEY);
+        const current = raw ? JSON.parse(raw) : {};
+        window.localStorage.setItem(CACHE_KEY, JSON.stringify({ ...current, ...patch }));
+    } catch {
+        // LocalStorage quota or restricted
+    }
+}
+
+async function fetchHomeConfigRow() {
+    if (!supabase) return { data: null, error: null };
+    const { data, error } = await supabase
+        .from('home_config')
+        .select('*')
+        .order('updated_at', { ascending: false })
+        .limit(1);
+    return { data: data && data.length > 0 ? data[0] : null, error };
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function mapHomeConfig(r: Record<string, any>): HomeConfig {
+    return {
+        hero_headline: r.hero_headline || DEFAULT_HOME_CONFIG.hero_headline,
+        hero_subtitle: r.hero_subtitle || DEFAULT_HOME_CONFIG.hero_subtitle,
+        announcement_text: r.announcement_text || DEFAULT_HOME_CONFIG.announcement_text,
+        about_text: r.about_text || DEFAULT_HOME_CONFIG.about_text,
+        stat_members: r.stat_members || DEFAULT_HOME_CONFIG.stat_members,
+        stat_events: r.stat_events || DEFAULT_HOME_CONFIG.stat_events,
+        stat_workshops: r.stat_workshops || DEFAULT_HOME_CONFIG.stat_workshops,
+        image_events: r.image_events || '',
+        image_team: r.image_team || '',
+        image_resources: r.image_resources || '',
+        image_staff: r.image_staff || '',
+    };
+}
+
 // Entity Data Mappers
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function mapEvent(r: Record<string, any>): EventItem {
-    return { ...r, academicYear: r.academic_year || r.academicYear || '2026-27' } as EventItem;
+    return {
+        ...r,
+        academicYear: r.academic_year || r.academicYear || '2026-27',
+        gallery_images: Array.isArray(r.gallery_images) ? r.gallery_images : []
+    } as EventItem;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function mapTeam(r: Record<string, any>): TeamMember {
-    return { ...r, academicYear: r.academic_year || r.academicYear || '2026-27' } as TeamMember;
+    return {
+        ...r,
+        academicYear: r.academic_year || r.academicYear || '2026-27',
+        skills: Array.isArray(r.skills) ? r.skills : [],
+        achievements: Array.isArray(r.achievements) ? r.achievements : []
+    } as TeamMember;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function mapStaff(r: Record<string, any>): StaffMember {
-    return r as StaffMember;
+    return {
+        ...r,
+        expertise: Array.isArray(r.expertise) ? r.expertise : []
+    } as StaffMember;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function mapResource(r: Record<string, any>): ResourceItem {
-    return r as ResourceItem;
+    return {
+        ...r,
+        tags: Array.isArray(r.tags) ? r.tags : []
+    } as ResourceItem;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function mapProject(r: Record<string, any>): ProjectItem {
+    const rawTech = r.tech_stack || r.techStack;
     return {
         ...r,
         academicYear: r.academic_year || r.academicYear || '2026-27',
-        techStack: r.tech_stack || r.techStack || []
+        team: Array.isArray(r.team) ? r.team : [],
+        techStack: Array.isArray(rawTech) ? rawTech : [],
+        gallery: Array.isArray(r.gallery) ? r.gallery : []
     } as ProjectItem;
 }
 
@@ -237,11 +293,16 @@ function mapNptel(r: Record<string, any>): NptelItem {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function mapHighlight(r: Record<string, any>): HighlightItem {
-    return { ...r, academicYear: r.academic_year || r.academicYear || '2026-27' } as HighlightItem;
+    return {
+        ...r,
+        academicYear: r.academic_year || r.academicYear || '2026-27',
+        gallery: Array.isArray(r.gallery) ? r.gallery : []
+    } as HighlightItem;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function mapFestSubEvent(r: Record<string, any>): FestSubEvent {
+    const rawGallery = r.event_gallery || r.eventGallery;
     return {
         ...r,
         festId: r.fest_id || r.festId,
@@ -249,7 +310,7 @@ function mapFestSubEvent(r: Record<string, any>): FestSubEvent {
         desc: r.desc_text || r.desc,
         detailedInfo: r.detailed_info || r.detailedInfo,
         academicYear: r.academic_year || r.academicYear || '2026-27',
-        eventGallery: r.event_gallery || r.eventGallery || []
+        eventGallery: Array.isArray(rawGallery) ? rawGallery : []
     } as FestSubEvent;
 }
 
@@ -292,32 +353,32 @@ interface ContentContextType {
     domainAwards: DomainAwardItem[];
     homeConfig: HomeConfig;
     loading: boolean;
-    saveEvent: (event: EventItem) => Promise<void>;
-    deleteEvent: (id: string) => Promise<void>;
-    saveTeamMember: (member: TeamMember) => Promise<void>;
-    deleteTeamMember: (id: string) => Promise<void>;
-    reorderTeamMembers: (members: TeamMember[]) => Promise<void>;
+    saveEvent: (event: EventItem) => Promise<boolean>;
+    deleteEvent: (id: string) => Promise<boolean>;
+    saveTeamMember: (member: TeamMember) => Promise<boolean>;
+    deleteTeamMember: (id: string) => Promise<boolean>;
+    reorderTeamMembers: (members: TeamMember[]) => Promise<boolean>;
     academicYear: AcademicYear;
     setAcademicYear: (ay: AcademicYear) => void;
-    saveStaffMember: (member: StaffMember) => Promise<void>;
-    deleteStaffMember: (id: string) => Promise<void>;
-    reorderStaffMembers: (members: StaffMember[]) => Promise<void>;
-    saveResource: (resource: ResourceItem) => Promise<void>;
-    deleteResource: (id: string) => Promise<void>;
-    saveProject: (project: ProjectItem) => Promise<void>;
-    deleteProject: (id: string) => Promise<void>;
-    saveNptel: (nptel: NptelItem) => Promise<void>;
-    deleteNptel: (id: string) => Promise<void>;
-    saveHighlight: (highlight: HighlightItem) => Promise<void>;
-    deleteHighlight: (id: string) => Promise<void>;
-    saveFestSubEvent: (subEvent: FestSubEvent) => Promise<void>;
-    deleteFestSubEvent: (id: string) => Promise<void>;
-    saveFestGallery: (festId: 'vectors' | 'kurukshetra' | 'rhythms', gallery: string[]) => Promise<void>;
-    saveTopper: (topper: TopperItem) => Promise<void>;
-    deleteTopper: (id: string) => Promise<void>;
-    saveDomainAward: (award: DomainAwardItem) => Promise<void>;
-    deleteDomainAward: (id: string) => Promise<void>;
-    updateHomeConfig: (config: HomeConfig) => Promise<void>;
+    saveStaffMember: (member: StaffMember) => Promise<boolean>;
+    deleteStaffMember: (id: string) => Promise<boolean>;
+    reorderStaffMembers: (members: StaffMember[]) => Promise<boolean>;
+    saveResource: (resource: ResourceItem) => Promise<boolean>;
+    deleteResource: (id: string) => Promise<boolean>;
+    saveProject: (project: ProjectItem) => Promise<boolean>;
+    deleteProject: (id: string) => Promise<boolean>;
+    saveNptel: (nptel: NptelItem) => Promise<boolean>;
+    deleteNptel: (id: string) => Promise<boolean>;
+    saveHighlight: (highlight: HighlightItem) => Promise<boolean>;
+    deleteHighlight: (id: string) => Promise<boolean>;
+    saveFestSubEvent: (subEvent: FestSubEvent) => Promise<boolean>;
+    deleteFestSubEvent: (id: string) => Promise<boolean>;
+    saveFestGallery: (festId: 'vectors' | 'kurukshetra' | 'rhythms', gallery: string[]) => Promise<boolean>;
+    saveTopper: (topper: TopperItem) => Promise<boolean>;
+    deleteTopper: (id: string) => Promise<boolean>;
+    saveDomainAward: (award: DomainAwardItem) => Promise<boolean>;
+    deleteDomainAward: (id: string) => Promise<boolean>;
+    updateHomeConfig: (config: HomeConfig) => Promise<boolean>;
 }
 
 const ContentContext = createContext<ContentContextType | null>(null);
@@ -499,7 +560,9 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
             }
             case 'home_config': {
                 if (newRecord) {
-                    setHomeConfig(newRecord as unknown as HomeConfig);
+                    const mapped = mapHomeConfig(newRecord);
+                    setHomeConfig(mapped);
+                    patchCacheSnapshot({ homeConfig: mapped });
                 }
                 break;
             }
@@ -511,16 +574,32 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
     const applySetState = useCallback((table: string, data: any) => {
         switch (table) {
             case 'team':
-                if (Array.isArray(data)) setTeam(data);
+                if (Array.isArray(data)) {
+                    setTeam(data);
+                    patchCacheSnapshot({ team: data });
+                }
                 break;
             case 'staff':
-                if (Array.isArray(data)) setStaff(data);
+                if (Array.isArray(data)) {
+                    setStaff(data);
+                    patchCacheSnapshot({ staff: data });
+                }
                 break;
             case 'home_config':
-                if (data) setHomeConfig(data);
+                if (data) {
+                    const mapped = mapHomeConfig(data);
+                    setHomeConfig(mapped);
+                    patchCacheSnapshot({ homeConfig: mapped });
+                }
                 break;
             case 'fest_galleries':
-                if (data) setFestGalleries(prev => ({ ...prev, ...data }));
+                if (data) {
+                    setFestGalleries(prev => {
+                        const next = { ...prev, ...data };
+                        patchCacheSnapshot({ festGalleries: next });
+                        return next;
+                    });
+                }
                 break;
         }
     }, []);
@@ -531,75 +610,131 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
         try {
             switch (tableName) {
                 case 'events': {
-                    const { data } = await supabase.from('events').select('*');
-                    if (data) setEvents(data.map(mapEvent));
+                    const { data, error } = await supabase.from('events').select('*');
+                    if (error) { console.warn('Events refresh error:', error.message); break; }
+                    if (data) {
+                        const mapped = data.map(mapEvent);
+                        setEvents(mapped);
+                        patchCacheSnapshot({ events: mapped });
+                    }
                     break;
                 }
                 case 'team': {
-                    const { data } = await supabase.from('team').select('*');
+                    const { data, error } = await supabase.from('team').select('*');
+                    if (error) { console.warn('Team refresh error:', error.message); break; }
                     if (data) {
                         const mapped = data.map(mapTeam);
                         mapped.sort((a, b) => (new Date(a.created_at || 0).getTime()) - (new Date(b.created_at || 0).getTime()));
                         setTeam(mapped);
+                        patchCacheSnapshot({ team: mapped });
                     }
                     break;
                 }
                 case 'staff': {
-                    const { data } = await supabase.from('staff').select('*');
+                    const { data, error } = await supabase.from('staff').select('*');
+                    if (error) { console.warn('Staff refresh error:', error.message); break; }
                     if (data) {
                         const mapped = data.map(mapStaff);
                         mapped.sort((a, b) => (new Date(a.created_at || 0).getTime()) - (new Date(b.created_at || 0).getTime()));
                         setStaff(mapped);
+                        patchCacheSnapshot({ staff: mapped });
                     }
                     break;
                 }
                 case 'resources': {
-                    const { data } = await supabase.from('resources').select('*');
-                    if (data) setResources(data.map(mapResource));
+                    const { data, error } = await supabase.from('resources').select('*');
+                    if (error) { console.warn('Resources refresh error:', error.message); break; }
+                    if (data) {
+                        const mapped = data.map(mapResource);
+                        setResources(mapped);
+                        patchCacheSnapshot({ resources: mapped });
+                    }
                     break;
                 }
                 case 'projects': {
-                    const { data } = await supabase.from('projects').select('*');
-                    if (data) setProjects(data.map(mapProject));
+                    const { data, error } = await supabase.from('projects').select('*');
+                    if (error) { console.warn('Projects refresh error:', error.message); break; }
+                    if (data) {
+                        const mapped = data.map(mapProject);
+                        setProjects(mapped);
+                        patchCacheSnapshot({ projects: mapped });
+                    }
                     break;
                 }
                 case 'nptel': {
-                    const { data } = await supabase.from('nptel').select('*');
-                    if (data) setNptel(data.map(mapNptel));
+                    const { data, error } = await supabase.from('nptel').select('*');
+                    if (error) { console.warn('NPTEL refresh error:', error.message); break; }
+                    if (data) {
+                        const mapped = data.map(mapNptel);
+                        setNptel(mapped);
+                        patchCacheSnapshot({ nptel: mapped });
+                    }
                     break;
                 }
                 case 'highlights': {
-                    const { data } = await supabase.from('highlights').select('*');
-                    if (data) setHighlights(data.map(mapHighlight));
+                    const { data, error } = await supabase.from('highlights').select('*');
+                    if (error) { console.warn('Highlights refresh error:', error.message); break; }
+                    if (data) {
+                        const mapped = data.map(mapHighlight);
+                        setHighlights(mapped);
+                        patchCacheSnapshot({ highlights: mapped });
+                    }
                     break;
                 }
                 case 'fest_sub_events': {
-                    const { data } = await supabase.from('fest_sub_events').select('*');
-                    if (data) setFestSubEvents(data.map(mapFestSubEvent));
+                    const { data, error } = await supabase.from('fest_sub_events').select('*');
+                    if (error) { console.warn('Fest sub-events refresh error:', error.message); break; }
+                    if (data) {
+                        const mapped = data.map(mapFestSubEvent);
+                        setFestSubEvents(mapped);
+                        patchCacheSnapshot({ festSubEvents: mapped });
+                    }
                     break;
                 }
                 case 'fest_galleries': {
-                    const { data } = await supabase.from('fest_galleries').select('*');
+                    const { data, error } = await supabase.from('fest_galleries').select('*');
+                    if (error) { console.warn('Fest galleries refresh error:', error.message); break; }
                     if (data) {
                         const map: Record<string, string[]> = {};
-                        data.forEach((row: { id: string; gallery: string[] }) => { map[row.id] = row.gallery; });
-                        setFestGalleries(prev => ({ ...prev, ...map }));
+                        data.forEach((row: { id: string; gallery: string[] }) => {
+                            map[row.id] = Array.isArray(row.gallery) ? row.gallery : [];
+                        });
+                        setFestGalleries(prev => {
+                            const next = { ...prev, ...map };
+                            patchCacheSnapshot({ festGalleries: next });
+                            return next;
+                        });
                     }
                     break;
                 }
                 case 'toppers': {
-                    const { data } = await supabase.from('toppers').select('*');
-                    if (data) setToppers(data.map(mapTopper));
+                    const { data, error } = await supabase.from('toppers').select('*');
+                    if (error) { console.warn('Toppers refresh error:', error.message); break; }
+                    if (data) {
+                        const mapped = data.map(mapTopper);
+                        setToppers(mapped);
+                        patchCacheSnapshot({ toppers: mapped });
+                    }
                     break;
                 }
                 case 'domain_awards': {
-                    const { data } = await supabase.from('domain_awards').select('*');
-                    if (data) setDomainAwards(data.map(mapDomainAward));
+                    const { data, error } = await supabase.from('domain_awards').select('*');
+                    if (error) { console.warn('Domain awards refresh error:', error.message); break; }
+                    if (data) {
+                        const mapped = data.map(mapDomainAward);
+                        setDomainAwards(mapped);
+                        patchCacheSnapshot({ domainAwards: mapped });
+                    }
                     break;
                 }
                 case 'home_config': {
-                    const { data } = await supabase.from('home_config').select('*').single();
-                    if (data) setHomeConfig(data as unknown as HomeConfig);
+                    const { data, error } = await fetchHomeConfigRow();
+                    if (error) { console.warn('Home config refresh error:', error.message); break; }
+                    if (data) {
+                        const mapped = mapHomeConfig(data);
+                        setHomeConfig(mapped);
+                        patchCacheSnapshot({ homeConfig: mapped });
+                    }
                     break;
                 }
             }
@@ -638,53 +773,104 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
                     supabase.from('fest_galleries').select('*'),
                     supabase.from('toppers').select('*'),
                     supabase.from('domain_awards').select('*'),
-                    supabase.from('home_config').select('*').single()
+                    fetchHomeConfigRow()
                 ]);
 
-                if (evRes.data) setEvents(evRes.data.map(mapEvent));
-                if (tmRes.data) {
+                const cachePatch: Record<string, unknown> = {};
+
+                if (evRes.error) console.warn('Supabase events query error:', evRes.error.message);
+                else if (evRes.data) {
+                    const mapped = evRes.data.map(mapEvent);
+                    setEvents(mapped);
+                    cachePatch.events = mapped;
+                }
+
+                if (tmRes.error) console.warn('Supabase team query error:', tmRes.error.message);
+                else if (tmRes.data) {
                     const mapped = tmRes.data.map(mapTeam);
                     mapped.sort((a, b) => (new Date(a.created_at || 0).getTime()) - (new Date(b.created_at || 0).getTime()));
                     setTeam(mapped);
+                    cachePatch.team = mapped;
                 }
-                if (stRes.data) {
+
+                if (stRes.error) console.warn('Supabase staff query error:', stRes.error.message);
+                else if (stRes.data) {
                     const mapped = stRes.data.map(mapStaff);
                     mapped.sort((a, b) => (new Date(a.created_at || 0).getTime()) - (new Date(b.created_at || 0).getTime()));
                     setStaff(mapped);
+                    cachePatch.staff = mapped;
                 }
-                if (rsRes.data) setResources(rsRes.data.map(mapResource));
-                if (prRes.data) setProjects(prRes.data.map(mapProject));
-                if (npRes.data) setNptel(npRes.data.map(mapNptel));
-                if (hlRes.data) setHighlights(hlRes.data.map(mapHighlight));
-                if (fsRes.data) setFestSubEvents(fsRes.data.map(mapFestSubEvent));
-                if (fgRes.data) {
+
+                if (rsRes.error) console.warn('Supabase resources query error:', rsRes.error.message);
+                else if (rsRes.data) {
+                    const mapped = rsRes.data.map(mapResource);
+                    setResources(mapped);
+                    cachePatch.resources = mapped;
+                }
+
+                if (prRes.error) console.warn('Supabase projects query error:', prRes.error.message);
+                else if (prRes.data) {
+                    const mapped = prRes.data.map(mapProject);
+                    setProjects(mapped);
+                    cachePatch.projects = mapped;
+                }
+
+                if (npRes.error) console.warn('Supabase nptel query error:', npRes.error.message);
+                else if (npRes.data) {
+                    const mapped = npRes.data.map(mapNptel);
+                    setNptel(mapped);
+                    cachePatch.nptel = mapped;
+                }
+
+                if (hlRes.error) console.warn('Supabase highlights query error:', hlRes.error.message);
+                else if (hlRes.data) {
+                    const mapped = hlRes.data.map(mapHighlight);
+                    setHighlights(mapped);
+                    cachePatch.highlights = mapped;
+                }
+
+                if (fsRes.error) console.warn('Supabase fest_sub_events query error:', fsRes.error.message);
+                else if (fsRes.data) {
+                    const mapped = fsRes.data.map(mapFestSubEvent);
+                    setFestSubEvents(mapped);
+                    cachePatch.festSubEvents = mapped;
+                }
+
+                if (fgRes.error) console.warn('Supabase fest_galleries query error:', fgRes.error.message);
+                else if (fgRes.data) {
                     const map: Record<string, string[]> = {};
-                    fgRes.data.forEach((row: { id: string; gallery: string[] }) => { map[row.id] = row.gallery; });
-                    setFestGalleries(prev => ({ ...prev, ...map }));
+                    fgRes.data.forEach((row: { id: string; gallery: string[] }) => {
+                        map[row.id] = Array.isArray(row.gallery) ? row.gallery : [];
+                    });
+                    const merged = { ...DEFAULT_FEST_GALLERIES, ...map };
+                    setFestGalleries(merged);
+                    cachePatch.festGalleries = merged;
                 }
-                if (tpRes.data) setToppers(tpRes.data.map(mapTopper));
-                if (daRes.data) setDomainAwards(daRes.data.map(mapDomainAward));
-                if (hcRes.data) setHomeConfig(hcRes.data as unknown as HomeConfig);
+
+                if (tpRes.error) console.warn('Supabase toppers query error:', tpRes.error.message);
+                else if (tpRes.data) {
+                    const mapped = tpRes.data.map(mapTopper);
+                    setToppers(mapped);
+                    cachePatch.toppers = mapped;
+                }
+
+                if (daRes.error) console.warn('Supabase domain_awards query error:', daRes.error.message);
+                else if (daRes.data) {
+                    const mapped = daRes.data.map(mapDomainAward);
+                    setDomainAwards(mapped);
+                    cachePatch.domainAwards = mapped;
+                }
+
+                if (hcRes.error) console.warn('Supabase home_config query error:', hcRes.error.message);
+                else if (hcRes.data) {
+                    const mapped = mapHomeConfig(hcRes.data);
+                    setHomeConfig(mapped);
+                    cachePatch.homeConfig = mapped;
+                }
 
                 // Persist fresh cache for 0ms initial load on subsequent sessions
-                if (typeof window !== 'undefined') {
-                    try {
-                        window.localStorage.setItem(CACHE_KEY, JSON.stringify({
-                            events: evRes.data?.map(mapEvent),
-                            team: tmRes.data?.map(mapTeam),
-                            staff: stRes.data?.map(mapStaff),
-                            resources: rsRes.data?.map(mapResource),
-                            projects: prRes.data?.map(mapProject),
-                            nptel: npRes.data?.map(mapNptel),
-                            highlights: hlRes.data?.map(mapHighlight),
-                            festSubEvents: fsRes.data?.map(mapFestSubEvent),
-                            toppers: tpRes.data?.map(mapTopper),
-                            domainAwards: daRes.data?.map(mapDomainAward),
-                            homeConfig: hcRes.data
-                        }));
-                    } catch {
-                        // LocalStorage quota or restricted
-                    }
+                if (Object.keys(cachePatch).length > 0) {
+                    patchCacheSnapshot(cachePatch);
                 }
             } catch (err: unknown) {
                 console.warn('Supabase Live Refresh unreachable or offline. Operating in local storage mode:', err);
@@ -707,18 +893,18 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
                     const raw = window.localStorage.getItem(CACHE_KEY);
                     if (raw && isMounted) {
                         const cached = JSON.parse(raw);
-                        if (Array.isArray(cached.events) && cached.events.length > 0) setEvents(cached.events);
-                        if (Array.isArray(cached.team) && cached.team.length > 0) setTeam(cached.team);
-                        if (Array.isArray(cached.staff) && cached.staff.length > 0) setStaff(cached.staff);
-                        if (Array.isArray(cached.resources) && cached.resources.length > 0) setResources(cached.resources);
-                        if (Array.isArray(cached.projects) && cached.projects.length > 0) setProjects(cached.projects);
-                        if (Array.isArray(cached.nptel) && cached.nptel.length > 0) setNptel(cached.nptel);
-                        if (Array.isArray(cached.highlights) && cached.highlights.length > 0) setHighlights(cached.highlights);
-                        if (Array.isArray(cached.festSubEvents) && cached.festSubEvents.length > 0) setFestSubEvents(cached.festSubEvents);
-                        if (cached.festGalleries) setFestGalleries(cached.festGalleries);
-                        if (Array.isArray(cached.toppers) && cached.toppers.length > 0) setToppers(cached.toppers);
-                        if (Array.isArray(cached.domainAwards) && cached.domainAwards.length > 0) setDomainAwards(cached.domainAwards);
-                        if (cached.homeConfig) setHomeConfig(cached.homeConfig);
+                        if (Array.isArray(cached.events)) setEvents(cached.events);
+                        if (Array.isArray(cached.team)) setTeam(cached.team);
+                        if (Array.isArray(cached.staff)) setStaff(cached.staff);
+                        if (Array.isArray(cached.resources)) setResources(cached.resources);
+                        if (Array.isArray(cached.projects)) setProjects(cached.projects);
+                        if (Array.isArray(cached.nptel)) setNptel(cached.nptel);
+                        if (Array.isArray(cached.highlights)) setHighlights(cached.highlights);
+                        if (Array.isArray(cached.festSubEvents)) setFestSubEvents(cached.festSubEvents);
+                        if (cached.festGalleries) setFestGalleries({ ...DEFAULT_FEST_GALLERIES, ...cached.festGalleries });
+                        if (Array.isArray(cached.toppers)) setToppers(cached.toppers);
+                        if (Array.isArray(cached.domainAwards)) setDomainAwards(cached.domainAwards);
+                        if (cached.homeConfig) setHomeConfig(mapHomeConfig(cached.homeConfig));
                         setLoading(false);
                     }
                 } catch {
@@ -855,50 +1041,34 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
             window.removeEventListener('storage', handleStorage);
             if (channel && supabase) supabase.removeChannel(channel);
             if (heartbeatInterval) clearInterval(heartbeatInterval);
+            Object.keys(singleTableTimers).forEach((key) => {
+                clearTimeout(singleTableTimers[key]);
+                delete singleTableTimers[key];
+            });
             document.removeEventListener('visibilitychange', handleVisibilityChange);
             window.removeEventListener('focus', triggerSmartCheck);
             window.removeEventListener('online', triggerSmartCheck);
         };
     }, [refreshContent, applyRealtimePatch, applySetState, broadcastSync, scheduleSingleTableRefresh]);
 
-    // --- ULTRA-FAST OPTIMISTIC MUTATION OPERATIONS ---
+    // --- SUPABASE-CONFIRMED MUTATION OPERATIONS ---
 
     // EVENTS
-    const saveEvent = async (event: EventItem) => {
+    const saveEvent = async (event: EventItem): Promise<boolean> => {
         try {
             if (!isSupabaseConfigured || !supabase) {
                 toast.error('Live Supabase Database is not configured!');
-                return;
+                return false;
             }
 
             const existingEvent = events.find(e => e.id === event.id);
             const validId = event.id && isValidUUID(event.id) ? event.id : (existingEvent ? existingEvent.id : generateUUID());
-
-            if (existingEvent) {
-                if (existingEvent.image_url && existingEvent.image_url !== event.image_url) {
-                    deleteMediaFile(existingEvent.image_url);
-                }
-                if (existingEvent.brochure_url && existingEvent.brochure_url !== event.brochure_url) {
-                    deleteMediaFile(existingEvent.brochure_url);
-                }
-                if (existingEvent.gallery_images) {
-                    const newGallery = event.gallery_images || [];
-                    existingEvent.gallery_images.forEach(img => {
-                        if (!newGallery.includes(img)) deleteMediaFile(img);
-                    });
-                }
-            }
-
             const eventToSave: EventItem = { ...event, id: validId, academicYear: event.academicYear || '2026-27' };
-
-            // 1. Instant 0ms Optimistic Update & Cross-Tab Broadcast
-            setEvents(prev => existingEvent ? prev.map(e => e.id === validId ? eventToSave : e) : [eventToSave, ...prev]);
-            broadcastSync({ type: 'PATCH', table: 'events', eventType: existingEvent ? 'UPDATE' : 'INSERT', item: eventToSave });
 
             const payload = {
                 id: eventToSave.id,
                 title: eventToSave.title,
-                description: eventToSave.description,
+                description: eventToSave.description || '',
                 long_description: eventToSave.long_description || null,
                 date: eventToSave.date,
                 end_date: eventToSave.end_date || null,
@@ -921,83 +1091,94 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
             if (error) {
                 console.error('Supabase Events Save Error:', error);
                 toast.error(`Supabase DB Error: ${error.message}`);
-                refreshSingleTable('events');
-                return;
+                return false;
             }
 
-            if (data && data[0]) {
-                const saved = mapEvent(data[0]);
-                setEvents(prev => prev.map(e => e.id === saved.id ? saved : e));
+            // Clean up replaced media only after DB persistence is confirmed
+            if (existingEvent) {
+                if (existingEvent.image_url && existingEvent.image_url !== eventToSave.image_url) {
+                    deleteMediaFile(existingEvent.image_url);
+                }
+                if (existingEvent.brochure_url && existingEvent.brochure_url !== eventToSave.brochure_url) {
+                    deleteMediaFile(existingEvent.brochure_url);
+                }
+                if (existingEvent.gallery_images) {
+                    const newGallery = eventToSave.gallery_images || [];
+                    existingEvent.gallery_images.forEach(img => {
+                        if (!newGallery.includes(img)) deleteMediaFile(img);
+                    });
+                }
             }
+
+            const saved = data && data[0] ? mapEvent(data[0]) : eventToSave;
+            const nextEvents = existingEvent
+                ? events.map(e => e.id === saved.id ? saved : e)
+                : [saved, ...events];
+            setEvents(nextEvents);
+            patchCacheSnapshot({ events: nextEvents });
+            broadcastSync({ type: 'PATCH', table: 'events', eventType: existingEvent ? 'UPDATE' : 'INSERT', item: saved });
+
             toast.success('Event saved live!');
             scheduleSingleTableRefresh('events');
+            return true;
         } catch (err: unknown) {
             const msg = err instanceof Error ? err.message : 'Failed to save event';
             console.error('Save Event Error:', err);
             toast.error(`Live DB Error: ${msg}`);
+            return false;
         }
     };
 
-    const deleteEvent = async (id: string) => {
+    const deleteEvent = async (id: string): Promise<boolean> => {
         try {
             const target = events.find(e => e.id === id);
+
+            if (isValidUUID(id)) {
+                if (!isSupabaseConfigured || !supabase) {
+                    toast.error('Live Supabase Database is not configured!');
+                    return false;
+                }
+
+                const { error } = await supabase.from('events').delete().eq('id', id);
+                if (error) {
+                    console.error('Supabase Events Delete Error:', error);
+                    toast.error(`Supabase Delete Error: ${error.message}`);
+                    return false;
+                }
+            }
+
             if (target) {
                 if (target.image_url) deleteMediaFile(target.image_url);
                 if (target.brochure_url) deleteMediaFile(target.brochure_url);
                 if (target.gallery_images) target.gallery_images.forEach(img => deleteMediaFile(img));
             }
 
-            // 1. Instant 0ms Optimistic Update & Cross-Tab Broadcast
-            setEvents(prev => prev.filter(e => e.id !== id));
+            const nextEvents = events.filter(e => e.id !== id);
+            setEvents(nextEvents);
+            patchCacheSnapshot({ events: nextEvents });
             broadcastSync({ type: 'PATCH', table: 'events', eventType: 'DELETE', id });
 
-            if (!isValidUUID(id)) {
-                toast.success('Event deleted!');
-                return;
-            }
-
-            if (!isSupabaseConfigured || !supabase) {
-                toast.error('Live Supabase Database is not configured!');
-                return;
-            }
-
-            const { error } = await supabase.from('events').delete().eq('id', id);
-
-            if (error) {
-                console.error('Supabase Events Delete Error:', error);
-                toast.error(`Supabase Delete Error: ${error.message}`);
-                refreshSingleTable('events');
-                return;
-            }
-
-            toast.success('Event deleted live!');
-            scheduleSingleTableRefresh('events');
+            toast.success(isValidUUID(id) ? 'Event deleted live!' : 'Event deleted!');
+            if (isValidUUID(id)) scheduleSingleTableRefresh('events');
+            return true;
         } catch (err: unknown) {
             const msg = err instanceof Error ? err.message : 'Failed to delete event';
             toast.error(`Live DB Error: ${msg}`);
+            return false;
         }
     };
 
     // TEAM
-    const saveTeamMember = async (member: TeamMember) => {
+    const saveTeamMember = async (member: TeamMember): Promise<boolean> => {
         try {
             if (!isSupabaseConfigured || !supabase) {
                 toast.error('Live Supabase Database is not configured!');
-                return;
+                return false;
             }
 
             const existingMember = team.find(m => m.id === member.id);
             const validId = member.id && isValidUUID(member.id) ? member.id : (existingMember ? existingMember.id : generateUUID());
-
-            if (existingMember && existingMember.image_url && existingMember.image_url !== member.image_url) {
-                deleteMediaFile(existingMember.image_url);
-            }
-
             const memberToSave: TeamMember = { ...member, id: validId, academicYear: member.academicYear || '2026-27' };
-
-            // 1. Instant 0ms Optimistic Update & Cross-Tab Broadcast
-            setTeam(prev => existingMember ? prev.map(m => m.id === validId ? memberToSave : m) : [...prev, memberToSave]);
-            broadcastSync({ type: 'PATCH', table: 'team', eventType: existingMember ? 'UPDATE' : 'INSERT', item: memberToSave });
 
             const payload = {
                 id: memberToSave.id,
@@ -1021,59 +1202,67 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
             if (error) {
                 console.error('Supabase Team Save Error:', error);
                 toast.error(`Supabase DB Error: ${error.message}`);
-                refreshSingleTable('team');
-                return;
+                return false;
             }
 
-            if (data && data[0]) {
-                const saved = mapTeam(data[0]);
-                setTeam(prev => prev.map(m => m.id === saved.id ? saved : m));
+            if (existingMember && existingMember.image_url && existingMember.image_url !== memberToSave.image_url) {
+                deleteMediaFile(existingMember.image_url);
             }
+
+            const saved = data && data[0] ? mapTeam(data[0]) : memberToSave;
+            const nextTeam = existingMember
+                ? team.map(m => m.id === saved.id ? saved : m)
+                : [...team, saved];
+            setTeam(nextTeam);
+            patchCacheSnapshot({ team: nextTeam });
+            broadcastSync({ type: 'PATCH', table: 'team', eventType: existingMember ? 'UPDATE' : 'INSERT', item: saved });
+
             toast.success('Team member saved live!');
             scheduleSingleTableRefresh('team');
+            return true;
         } catch (err: unknown) {
             const msg = err instanceof Error ? err.message : 'Failed to save team member';
             toast.error(`Live DB Error: ${msg}`);
+            return false;
         }
     };
 
-    const deleteTeamMember = async (id: string) => {
+    const deleteTeamMember = async (id: string): Promise<boolean> => {
         try {
             const target = team.find(m => m.id === id);
+
+            if (isValidUUID(id)) {
+                if (!isSupabaseConfigured || !supabase) {
+                    toast.error('Live Supabase Database is not configured!');
+                    return false;
+                }
+
+                const { error } = await supabase.from('team').delete().eq('id', id);
+                if (error) {
+                    console.error('Supabase Team Delete Error:', error);
+                    toast.error(`Supabase Delete Error: ${error.message}`);
+                    return false;
+                }
+            }
+
             if (target?.image_url) deleteMediaFile(target.image_url);
 
-            // 1. Instant 0ms Optimistic Update & Cross-Tab Broadcast
-            setTeam(prev => prev.filter(m => m.id !== id));
+            const nextTeam = team.filter(m => m.id !== id);
+            setTeam(nextTeam);
+            patchCacheSnapshot({ team: nextTeam });
             broadcastSync({ type: 'PATCH', table: 'team', eventType: 'DELETE', id });
 
-            if (!isValidUUID(id)) {
-                toast.success('Team member deleted!');
-                return;
-            }
-
-            if (!isSupabaseConfigured || !supabase) {
-                toast.error('Live Supabase Database is not configured!');
-                return;
-            }
-
-            const { error } = await supabase.from('team').delete().eq('id', id);
-
-            if (error) {
-                console.error('Supabase Team Delete Error:', error);
-                toast.error(`Supabase Delete Error: ${error.message}`);
-                refreshSingleTable('team');
-                return;
-            }
-
-            toast.success('Team member deleted live!');
-            scheduleSingleTableRefresh('team');
+            toast.success(isValidUUID(id) ? 'Team member deleted live!' : 'Team member deleted!');
+            if (isValidUUID(id)) scheduleSingleTableRefresh('team');
+            return true;
         } catch (err: unknown) {
             const msg = err instanceof Error ? err.message : 'Failed to delete team member';
             toast.error(`Live DB Error: ${msg}`);
+            return false;
         }
     };
 
-    const reorderTeamMembers = async (reordered: TeamMember[]) => {
+    const reorderTeamMembers = async (reordered: TeamMember[]): Promise<boolean> => {
         try {
             const baseTime = Date.now() - (reordered.length * 10000);
             const updated = reordered.map((m, idx) => ({
@@ -1081,10 +1270,6 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
                 display_order: idx + 1,
                 created_at: new Date(baseTime + idx * 1000).toISOString()
             }));
-
-            // 1. Instant 0ms Optimistic Update & Cross-Tab Broadcast
-            setTeam(updated);
-            broadcastSync({ type: 'SET_STATE', table: 'team', data: updated });
 
             if (isSupabaseConfigured && supabase) {
                 const upsertData = updated.map(m => ({
@@ -1108,37 +1293,34 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
                 if (error) {
                     console.error('Supabase Reorder Team Error:', error);
                     toast.error(`Reorder Error: ${error.message}`);
-                    refreshSingleTable('team');
-                    return;
+                    return false;
                 }
                 scheduleSingleTableRefresh('team');
             }
+
+            setTeam(updated);
+            patchCacheSnapshot({ team: updated });
+            broadcastSync({ type: 'SET_STATE', table: 'team', data: updated });
             toast.success('Team order updated and synced live!');
+            return true;
         } catch (err: unknown) {
             console.error('Reorder Team Error:', err);
+            toast.error('Failed to reorder team members');
+            return false;
         }
     };
 
     // STAFF
-    const saveStaffMember = async (member: StaffMember) => {
+    const saveStaffMember = async (member: StaffMember): Promise<boolean> => {
         try {
             if (!isSupabaseConfigured || !supabase) {
                 toast.error('Live Supabase Database is not configured!');
-                return;
+                return false;
             }
 
             const existingMember = staff.find(m => m.id === member.id);
             const validId = member.id && isValidUUID(member.id) ? member.id : (existingMember ? existingMember.id : generateUUID());
-
-            if (existingMember && existingMember.image_url && existingMember.image_url !== member.image_url) {
-                deleteMediaFile(existingMember.image_url);
-            }
-
             const memberToSave: StaffMember = { ...member, id: validId };
-
-            // 1. Instant 0ms Optimistic Update & Cross-Tab Broadcast
-            setStaff(prev => existingMember ? prev.map(m => m.id === validId ? memberToSave : m) : [...prev, memberToSave]);
-            broadcastSync({ type: 'PATCH', table: 'staff', eventType: existingMember ? 'UPDATE' : 'INSERT', item: memberToSave });
 
             const payload = {
                 id: memberToSave.id,
@@ -1157,59 +1339,67 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
             if (error) {
                 console.error('Supabase Staff Save Error:', error);
                 toast.error(`Supabase DB Error: ${error.message}`);
-                refreshSingleTable('staff');
-                return;
+                return false;
             }
 
-            if (data && data[0]) {
-                const saved = mapStaff(data[0]);
-                setStaff(prev => prev.map(m => m.id === saved.id ? saved : m));
+            if (existingMember && existingMember.image_url && existingMember.image_url !== memberToSave.image_url) {
+                deleteMediaFile(existingMember.image_url);
             }
+
+            const saved = data && data[0] ? mapStaff(data[0]) : memberToSave;
+            const nextStaff = existingMember
+                ? staff.map(m => m.id === saved.id ? saved : m)
+                : [...staff, saved];
+            setStaff(nextStaff);
+            patchCacheSnapshot({ staff: nextStaff });
+            broadcastSync({ type: 'PATCH', table: 'staff', eventType: existingMember ? 'UPDATE' : 'INSERT', item: saved });
+
             toast.success('Faculty member saved live!');
             scheduleSingleTableRefresh('staff');
+            return true;
         } catch (err: unknown) {
             const msg = err instanceof Error ? err.message : 'Failed to save faculty member';
             toast.error(`Live DB Error: ${msg}`);
+            return false;
         }
     };
 
-    const deleteStaffMember = async (id: string) => {
+    const deleteStaffMember = async (id: string): Promise<boolean> => {
         try {
             const target = staff.find(m => m.id === id);
+
+            if (isValidUUID(id)) {
+                if (!isSupabaseConfigured || !supabase) {
+                    toast.error('Live Supabase Database is not configured!');
+                    return false;
+                }
+
+                const { error } = await supabase.from('staff').delete().eq('id', id);
+                if (error) {
+                    console.error('Supabase Staff Delete Error:', error);
+                    toast.error(`Supabase Delete Error: ${error.message}`);
+                    return false;
+                }
+            }
+
             if (target?.image_url) deleteMediaFile(target.image_url);
 
-            // 1. Instant 0ms Optimistic Update & Cross-Tab Broadcast
-            setStaff(prev => prev.filter(s => s.id !== id));
+            const nextStaff = staff.filter(s => s.id !== id);
+            setStaff(nextStaff);
+            patchCacheSnapshot({ staff: nextStaff });
             broadcastSync({ type: 'PATCH', table: 'staff', eventType: 'DELETE', id });
 
-            if (!isValidUUID(id)) {
-                toast.success('Faculty member deleted!');
-                return;
-            }
-
-            if (!isSupabaseConfigured || !supabase) {
-                toast.error('Live Supabase Database is not configured!');
-                return;
-            }
-
-            const { error } = await supabase.from('staff').delete().eq('id', id);
-
-            if (error) {
-                console.error('Supabase Staff Delete Error:', error);
-                toast.error(`Supabase Delete Error: ${error.message}`);
-                refreshSingleTable('staff');
-                return;
-            }
-
-            toast.success('Faculty member deleted live!');
-            scheduleSingleTableRefresh('staff');
+            toast.success(isValidUUID(id) ? 'Faculty member deleted live!' : 'Faculty member deleted!');
+            if (isValidUUID(id)) scheduleSingleTableRefresh('staff');
+            return true;
         } catch (err: unknown) {
             const msg = err instanceof Error ? err.message : 'Failed to delete faculty member';
             toast.error(`Live DB Error: ${msg}`);
+            return false;
         }
     };
 
-    const reorderStaffMembers = async (reordered: StaffMember[]) => {
+    const reorderStaffMembers = async (reordered: StaffMember[]): Promise<boolean> => {
         try {
             const baseTime = Date.now() - (reordered.length * 10000);
             const updated = reordered.map((m, idx) => ({
@@ -1217,10 +1407,6 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
                 display_order: idx + 1,
                 created_at: new Date(baseTime + idx * 1000).toISOString()
             }));
-
-            // 1. Instant 0ms Optimistic Update & Cross-Tab Broadcast
-            setStaff(updated);
-            broadcastSync({ type: 'SET_STATE', table: 'staff', data: updated });
 
             if (isSupabaseConfigured && supabase) {
                 const upsertData = updated.map(m => ({
@@ -1239,33 +1425,34 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
                 if (error) {
                     console.error('Supabase Reorder Staff Error:', error);
                     toast.error(`Reorder Error: ${error.message}`);
-                    refreshSingleTable('staff');
-                    return;
+                    return false;
                 }
                 scheduleSingleTableRefresh('staff');
             }
+
+            setStaff(updated);
+            patchCacheSnapshot({ staff: updated });
+            broadcastSync({ type: 'SET_STATE', table: 'staff', data: updated });
             toast.success('Faculty order updated and synced live!');
+            return true;
         } catch (err: unknown) {
             console.error('Reorder Staff Error:', err);
+            toast.error('Failed to reorder faculty members');
+            return false;
         }
     };
 
     // RESOURCES
-    const saveResource = async (resource: ResourceItem) => {
+    const saveResource = async (resource: ResourceItem): Promise<boolean> => {
         try {
             if (!isSupabaseConfigured || !supabase) {
                 toast.error('Live Supabase Database is not configured!');
-                return;
+                return false;
             }
 
             const existingResource = resources.find(r => r.id === resource.id);
             const validId = resource.id && isValidUUID(resource.id) ? resource.id : (existingResource ? existingResource.id : generateUUID());
-
             const resourceToSave: ResourceItem = { ...resource, id: validId };
-
-            // 1. Instant 0ms Optimistic Update & Cross-Tab Broadcast
-            setResources(prev => existingResource ? prev.map(r => r.id === validId ? resourceToSave : r) : [resourceToSave, ...prev]);
-            broadcastSync({ type: 'PATCH', table: 'resources', eventType: existingResource ? 'UPDATE' : 'INSERT', item: resourceToSave });
 
             const payload = {
                 id: resourceToSave.id,
@@ -1282,89 +1469,77 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
             if (error) {
                 console.error('Supabase Resource Save Error:', error);
                 toast.error(`Supabase DB Error: ${error.message}`);
-                refreshSingleTable('resources');
-                return;
+                return false;
             }
 
-            if (data && data[0]) {
-                const saved = mapResource(data[0]);
-                setResources(prev => prev.map(r => r.id === saved.id ? saved : r));
-            }
+            const saved = data && data[0] ? mapResource(data[0]) : resourceToSave;
+            const nextResources = existingResource
+                ? resources.map(r => r.id === saved.id ? saved : r)
+                : [saved, ...resources];
+            setResources(nextResources);
+            patchCacheSnapshot({ resources: nextResources });
+            broadcastSync({ type: 'PATCH', table: 'resources', eventType: existingResource ? 'UPDATE' : 'INSERT', item: saved });
+
             toast.success('Resource saved live!');
             scheduleSingleTableRefresh('resources');
+            return true;
         } catch (err: unknown) {
             const msg = err instanceof Error ? err.message : 'Failed to save resource';
             toast.error(`Live DB Error: ${msg}`);
+            return false;
         }
     };
 
-    const deleteResource = async (id: string) => {
+    const deleteResource = async (id: string): Promise<boolean> => {
         try {
-            // 1. Instant 0ms Optimistic Update & Cross-Tab Broadcast
-            setResources(prev => prev.filter(r => r.id !== id));
+            if (isValidUUID(id)) {
+                if (!isSupabaseConfigured || !supabase) {
+                    toast.error('Live Supabase Database is not configured!');
+                    return false;
+                }
+
+                const { error } = await supabase.from('resources').delete().eq('id', id);
+                if (error) {
+                    console.error('Supabase Resource Delete Error:', error);
+                    toast.error(`Supabase Delete Error: ${error.message}`);
+                    return false;
+                }
+            }
+
+            const nextResources = resources.filter(r => r.id !== id);
+            setResources(nextResources);
+            patchCacheSnapshot({ resources: nextResources });
             broadcastSync({ type: 'PATCH', table: 'resources', eventType: 'DELETE', id });
 
-            if (!isValidUUID(id)) {
-                toast.success('Resource deleted!');
-                return;
-            }
-
-            if (!isSupabaseConfigured || !supabase) {
-                toast.error('Live Supabase Database is not configured!');
-                return;
-            }
-
-            const { error } = await supabase.from('resources').delete().eq('id', id);
-
-            if (error) {
-                console.error('Supabase Resource Delete Error:', error);
-                toast.error(`Supabase Delete Error: ${error.message}`);
-                refreshSingleTable('resources');
-                return;
-            }
-
-            toast.success('Resource deleted live!');
-            scheduleSingleTableRefresh('resources');
+            toast.success(isValidUUID(id) ? 'Resource deleted live!' : 'Resource deleted!');
+            if (isValidUUID(id)) scheduleSingleTableRefresh('resources');
+            return true;
         } catch (err: unknown) {
             const msg = err instanceof Error ? err.message : 'Failed to delete resource';
             toast.error(`Live DB Error: ${msg}`);
+            return false;
         }
     };
 
     // PROJECTS
-    const saveProject = async (project: ProjectItem) => {
+    const saveProject = async (project: ProjectItem): Promise<boolean> => {
         try {
             if (!isSupabaseConfigured || !supabase) {
                 toast.error('Live Supabase Database is not configured!');
-                return;
+                return false;
             }
 
             const existing = projects.find(p => p.id === project.id);
             const validId = project.id && isValidUUID(project.id) ? project.id : (existing ? existing.id : generateUUID());
-
-            if (existing) {
-                if (existing.image && existing.image !== project.image) deleteMediaFile(existing.image);
-                if (existing.gallery) {
-                    const newGallery = project.gallery || [];
-                    existing.gallery.forEach(img => {
-                        if (!newGallery.includes(img)) deleteMediaFile(img);
-                    });
-                }
-            }
-
             const toSave: ProjectItem = { ...project, id: validId, academicYear: project.academicYear || '2026-27' };
-
-            // 1. Instant 0ms Optimistic Update & Cross-Tab Broadcast
-            setProjects(prev => existing ? prev.map(p => p.id === validId ? toSave : p) : [toSave, ...prev]);
-            broadcastSync({ type: 'PATCH', table: 'projects', eventType: existing ? 'UPDATE' : 'INSERT', item: toSave });
 
             const payload = {
                 id: toSave.id,
                 title: toSave.title,
-                category: toSave.category || null,
-                abstract: toSave.abstract || null,
+                category: toSave.category || 'AI & Data Science',
+                abstract: toSave.abstract || '',
                 team: toSave.team || [],
-                advisor: toSave.advisor || null,
+                advisor: toSave.advisor || '',
                 tech_stack: toSave.techStack || [],
                 image: toSave.image || null,
                 gallery: toSave.gallery || [],
@@ -1378,84 +1553,94 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
             if (error) {
                 console.error('Supabase Project Save Error:', error);
                 toast.error(`Supabase DB Error: ${error.message}`);
-                refreshSingleTable('projects');
-                return;
+                return false;
             }
 
-            if (data && data[0]) {
-                const saved = mapProject(data[0]);
-                setProjects(prev => prev.map(p => p.id === saved.id ? saved : p));
+            if (existing) {
+                if (existing.image && existing.image !== toSave.image) deleteMediaFile(existing.image);
+                if (existing.gallery) {
+                    const newGallery = toSave.gallery || [];
+                    existing.gallery.forEach(img => {
+                        if (!newGallery.includes(img)) deleteMediaFile(img);
+                    });
+                }
             }
+
+            const saved = data && data[0] ? mapProject(data[0]) : toSave;
+            const nextProjects = existing
+                ? projects.map(p => p.id === saved.id ? saved : p)
+                : [saved, ...projects];
+            setProjects(nextProjects);
+            patchCacheSnapshot({ projects: nextProjects });
+            broadcastSync({ type: 'PATCH', table: 'projects', eventType: existing ? 'UPDATE' : 'INSERT', item: saved });
+
             toast.success('Project saved live!');
             scheduleSingleTableRefresh('projects');
+            return true;
         } catch (err: unknown) {
             const msg = err instanceof Error ? err.message : 'Failed to save project';
             toast.error(`Live DB Error: ${msg}`);
+            return false;
         }
     };
 
-    const deleteProject = async (id: string) => {
+    const deleteProject = async (id: string): Promise<boolean> => {
         try {
             const target = projects.find(p => p.id === id);
+
+            if (isValidUUID(id)) {
+                if (!isSupabaseConfigured || !supabase) {
+                    toast.error('Live Supabase Database is not configured!');
+                    return false;
+                }
+
+                const { error } = await supabase.from('projects').delete().eq('id', id);
+                if (error) {
+                    console.error('Supabase Project Delete Error:', error);
+                    toast.error(`Supabase Delete Error: ${error.message}`);
+                    return false;
+                }
+            }
+
             if (target) {
                 if (target.image) deleteMediaFile(target.image);
                 if (target.gallery) target.gallery.forEach(img => deleteMediaFile(img));
             }
 
-            // 1. Instant 0ms Optimistic Update & Cross-Tab Broadcast
-            setProjects(prev => prev.filter(p => p.id !== id));
+            const nextProjects = projects.filter(p => p.id !== id);
+            setProjects(nextProjects);
+            patchCacheSnapshot({ projects: nextProjects });
             broadcastSync({ type: 'PATCH', table: 'projects', eventType: 'DELETE', id });
 
-            if (!isValidUUID(id)) {
-                toast.success('Project deleted!');
-                return;
-            }
-
-            if (!isSupabaseConfigured || !supabase) {
-                toast.error('Live Supabase Database is not configured!');
-                return;
-            }
-
-            const { error } = await supabase.from('projects').delete().eq('id', id);
-
-            if (error) {
-                console.error('Supabase Project Delete Error:', error);
-                toast.error(`Supabase Delete Error: ${error.message}`);
-                refreshSingleTable('projects');
-                return;
-            }
-
-            toast.success('Project deleted live!');
-            scheduleSingleTableRefresh('projects');
+            toast.success(isValidUUID(id) ? 'Project deleted live!' : 'Project deleted!');
+            if (isValidUUID(id)) scheduleSingleTableRefresh('projects');
+            return true;
         } catch (err: unknown) {
             const msg = err instanceof Error ? err.message : 'Failed to delete project';
             toast.error(`Live DB Error: ${msg}`);
+            return false;
         }
     };
 
     // NPTEL
-    const saveNptel = async (item: NptelItem) => {
+    const saveNptel = async (item: NptelItem): Promise<boolean> => {
         try {
             if (!isSupabaseConfigured || !supabase) {
                 toast.error('Live Supabase Database is not configured!');
-                return;
+                return false;
             }
 
             const existing = nptel.find(n => n.id === item.id);
             const validId = item.id && isValidUUID(item.id) ? item.id : (existing ? existing.id : generateUUID());
             const toSave: NptelItem = { ...item, id: validId, academicYear: item.academicYear || '2026-27' };
 
-            // 1. Instant 0ms Optimistic Update & Cross-Tab Broadcast
-            setNptel(prev => existing ? prev.map(n => n.id === validId ? toSave : n) : [toSave, ...prev]);
-            broadcastSync({ type: 'PATCH', table: 'nptel', eventType: existing ? 'UPDATE' : 'INSERT', item: toSave });
-
             const payload = {
                 id: toSave.id,
                 name: toSave.name,
                 course: toSave.course,
-                cert: toSave.cert || null,
-                score: toSave.score || null,
-                year: toSave.year || null,
+                cert: toSave.cert || 'NPTEL Elite',
+                score: toSave.score || '',
+                year: toSave.year || '',
                 is_faculty: Boolean(toSave.isFaculty),
                 academic_year: toSave.academicYear || '2026-27'
             };
@@ -1465,89 +1650,77 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
             if (error) {
                 console.error('Supabase NPTEL Save Error:', error);
                 toast.error(`Supabase DB Error: ${error.message}`);
-                refreshSingleTable('nptel');
-                return;
+                return false;
             }
 
-            if (data && data[0]) {
-                const saved = mapNptel(data[0]);
-                setNptel(prev => prev.map(n => n.id === saved.id ? saved : n));
-            }
+            const saved = data && data[0] ? mapNptel(data[0]) : toSave;
+            const nextNptel = existing
+                ? nptel.map(n => n.id === saved.id ? saved : n)
+                : [saved, ...nptel];
+            setNptel(nextNptel);
+            patchCacheSnapshot({ nptel: nextNptel });
+            broadcastSync({ type: 'PATCH', table: 'nptel', eventType: existing ? 'UPDATE' : 'INSERT', item: saved });
+
             toast.success('NPTEL record saved live!');
             scheduleSingleTableRefresh('nptel');
+            return true;
         } catch (err: unknown) {
             const msg = err instanceof Error ? err.message : 'Failed to save NPTEL record';
             toast.error(`Live DB Error: ${msg}`);
+            return false;
         }
     };
 
-    const deleteNptel = async (id: string) => {
+    const deleteNptel = async (id: string): Promise<boolean> => {
         try {
-            // 1. Instant 0ms Optimistic Update & Cross-Tab Broadcast
-            setNptel(prev => prev.filter(n => n.id !== id));
+            if (isValidUUID(id)) {
+                if (!isSupabaseConfigured || !supabase) {
+                    toast.error('Live Supabase Database is not configured!');
+                    return false;
+                }
+
+                const { error } = await supabase.from('nptel').delete().eq('id', id);
+                if (error) {
+                    console.error('Supabase NPTEL Delete Error:', error);
+                    toast.error(`Supabase Delete Error: ${error.message}`);
+                    return false;
+                }
+            }
+
+            const nextNptel = nptel.filter(n => n.id !== id);
+            setNptel(nextNptel);
+            patchCacheSnapshot({ nptel: nextNptel });
             broadcastSync({ type: 'PATCH', table: 'nptel', eventType: 'DELETE', id });
 
-            if (!isValidUUID(id)) {
-                toast.success('NPTEL record deleted!');
-                return;
-            }
-
-            if (!isSupabaseConfigured || !supabase) {
-                toast.error('Live Supabase Database is not configured!');
-                return;
-            }
-
-            const { error } = await supabase.from('nptel').delete().eq('id', id);
-
-            if (error) {
-                console.error('Supabase NPTEL Delete Error:', error);
-                toast.error(`Supabase Delete Error: ${error.message}`);
-                refreshSingleTable('nptel');
-                return;
-            }
-
-            toast.success('NPTEL record deleted live!');
-            scheduleSingleTableRefresh('nptel');
+            toast.success(isValidUUID(id) ? 'NPTEL record deleted live!' : 'NPTEL record deleted!');
+            if (isValidUUID(id)) scheduleSingleTableRefresh('nptel');
+            return true;
         } catch (err: unknown) {
             const msg = err instanceof Error ? err.message : 'Failed to delete NPTEL record';
             toast.error(`Live DB Error: ${msg}`);
+            return false;
         }
     };
 
     // HIGHLIGHTS
-    const saveHighlight = async (item: HighlightItem) => {
+    const saveHighlight = async (item: HighlightItem): Promise<boolean> => {
         try {
             if (!isSupabaseConfigured || !supabase) {
                 toast.error('Live Supabase Database is not configured!');
-                return;
+                return false;
             }
 
             const existing = highlights.find(h => h.id === item.id);
             const validId = item.id && isValidUUID(item.id) ? item.id : (existing ? existing.id : generateUUID());
-
-            if (existing) {
-                if (existing.image && existing.image !== item.image) deleteMediaFile(existing.image);
-                if (existing.gallery) {
-                    const newGallery = item.gallery || [];
-                    existing.gallery.forEach(img => {
-                        if (!newGallery.includes(img)) deleteMediaFile(img);
-                    });
-                }
-            }
-
             const toSave: HighlightItem = { ...item, id: validId, academicYear: item.academicYear || '2026-27' };
-
-            // 1. Instant 0ms Optimistic Update & Cross-Tab Broadcast
-            setHighlights(prev => existing ? prev.map(h => h.id === validId ? toSave : h) : [toSave, ...prev]);
-            broadcastSync({ type: 'PATCH', table: 'highlights', eventType: existing ? 'UPDATE' : 'INSERT', item: toSave });
 
             const payload = {
                 id: toSave.id,
                 title: toSave.title,
-                category: toSave.category || null,
-                team: toSave.team || null,
-                location: toSave.location || null,
-                date: toSave.date || null,
+                category: toSave.category || 'Department Highlight',
+                team: toSave.team || 'Department Team',
+                location: toSave.location || 'ACPCE',
+                date: toSave.date || '2026',
                 description: toSave.description || '',
                 achievement: toSave.achievement || null,
                 image: toSave.image || null,
@@ -1560,95 +1733,94 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
             if (error) {
                 console.error('Supabase Highlight Save Error:', error);
                 toast.error(`Supabase DB Error: ${error.message}`);
-                refreshSingleTable('highlights');
-                return;
+                return false;
             }
-
-            if (data && data[0]) {
-                const saved = mapHighlight(data[0]);
-                setHighlights(prev => prev.map(h => h.id === saved.id ? saved : h));
-            }
-            toast.success('Highlight saved live!');
-            scheduleSingleTableRefresh('highlights');
-        } catch (err: unknown) {
-            const msg = err instanceof Error ? err.message : 'Failed to save highlight';
-            toast.error(`Live DB Error: ${msg}`);
-        }
-    };
-
-    const deleteHighlight = async (id: string) => {
-        try {
-            const target = highlights.find(h => h.id === id);
-            if (target) {
-                if (target.image) deleteMediaFile(target.image);
-                if (target.gallery) target.gallery.forEach(img => deleteMediaFile(img));
-            }
-
-            // 1. Instant 0ms Optimistic Update & Cross-Tab Broadcast
-            setHighlights(prev => prev.filter(h => h.id !== id));
-            broadcastSync({ type: 'PATCH', table: 'highlights', eventType: 'DELETE', id });
-
-            if (!isValidUUID(id)) {
-                toast.success('Highlight deleted!');
-                return;
-            }
-
-            if (!isSupabaseConfigured || !supabase) {
-                toast.error('Live Supabase Database is not configured!');
-                return;
-            }
-
-            const { error } = await supabase.from('highlights').delete().eq('id', id);
-
-            if (error) {
-                console.error('Supabase Highlight Delete Error:', error);
-                toast.error(`Supabase Delete Error: ${error.message}`);
-                refreshSingleTable('highlights');
-                return;
-            }
-
-            toast.success('Highlight deleted live!');
-            scheduleSingleTableRefresh('highlights');
-        } catch (err: unknown) {
-            const msg = err instanceof Error ? err.message : 'Failed to delete highlight';
-            toast.error(`Live DB Error: ${msg}`);
-        }
-    };
-
-    // FEST SUB EVENTS
-    const saveFestSubEvent = async (subEvent: FestSubEvent) => {
-        try {
-            if (!isSupabaseConfigured || !supabase) {
-                toast.error('Live Supabase Database is not configured!');
-                return;
-            }
-
-            const existing = festSubEvents.find(f => f.id === subEvent.id);
-            const validId = subEvent.id && isValidUUID(subEvent.id) ? subEvent.id : (existing ? existing.id : generateUUID());
 
             if (existing) {
-                if (existing.image && existing.image !== subEvent.image) deleteMediaFile(existing.image);
-                if (existing.eventGallery) {
-                    const newGallery = subEvent.eventGallery || [];
-                    existing.eventGallery.forEach(img => {
+                if (existing.image && existing.image !== toSave.image) deleteMediaFile(existing.image);
+                if (existing.gallery) {
+                    const newGallery = toSave.gallery || [];
+                    existing.gallery.forEach(img => {
                         if (!newGallery.includes(img)) deleteMediaFile(img);
                     });
                 }
             }
 
-            const toSave: FestSubEvent = { ...subEvent, id: validId, academicYear: subEvent.academicYear || '2026-27' };
+            const saved = data && data[0] ? mapHighlight(data[0]) : toSave;
+            const nextHighlights = existing
+                ? highlights.map(h => h.id === saved.id ? saved : h)
+                : [saved, ...highlights];
+            setHighlights(nextHighlights);
+            patchCacheSnapshot({ highlights: nextHighlights });
+            broadcastSync({ type: 'PATCH', table: 'highlights', eventType: existing ? 'UPDATE' : 'INSERT', item: saved });
 
-            // 1. Instant 0ms Optimistic Update & Cross-Tab Broadcast
-            setFestSubEvents(prev => existing ? prev.map(f => f.id === validId ? toSave : f) : [toSave, ...prev]);
-            broadcastSync({ type: 'PATCH', table: 'fest_sub_events', eventType: existing ? 'UPDATE' : 'INSERT', item: toSave });
+            toast.success('Highlight saved live!');
+            scheduleSingleTableRefresh('highlights');
+            return true;
+        } catch (err: unknown) {
+            const msg = err instanceof Error ? err.message : 'Failed to save highlight';
+            toast.error(`Live DB Error: ${msg}`);
+            return false;
+        }
+    };
+
+    const deleteHighlight = async (id: string): Promise<boolean> => {
+        try {
+            const target = highlights.find(h => h.id === id);
+
+            if (isValidUUID(id)) {
+                if (!isSupabaseConfigured || !supabase) {
+                    toast.error('Live Supabase Database is not configured!');
+                    return false;
+                }
+
+                const { error } = await supabase.from('highlights').delete().eq('id', id);
+                if (error) {
+                    console.error('Supabase Highlight Delete Error:', error);
+                    toast.error(`Supabase Delete Error: ${error.message}`);
+                    return false;
+                }
+            }
+
+            if (target) {
+                if (target.image) deleteMediaFile(target.image);
+                if (target.gallery) target.gallery.forEach(img => deleteMediaFile(img));
+            }
+
+            const nextHighlights = highlights.filter(h => h.id !== id);
+            setHighlights(nextHighlights);
+            patchCacheSnapshot({ highlights: nextHighlights });
+            broadcastSync({ type: 'PATCH', table: 'highlights', eventType: 'DELETE', id });
+
+            toast.success(isValidUUID(id) ? 'Highlight deleted live!' : 'Highlight deleted!');
+            if (isValidUUID(id)) scheduleSingleTableRefresh('highlights');
+            return true;
+        } catch (err: unknown) {
+            const msg = err instanceof Error ? err.message : 'Failed to delete highlight';
+            toast.error(`Live DB Error: ${msg}`);
+            return false;
+        }
+    };
+
+    // FEST SUB EVENTS
+    const saveFestSubEvent = async (subEvent: FestSubEvent): Promise<boolean> => {
+        try {
+            if (!isSupabaseConfigured || !supabase) {
+                toast.error('Live Supabase Database is not configured!');
+                return false;
+            }
+
+            const existing = festSubEvents.find(f => f.id === subEvent.id);
+            const validId = subEvent.id && isValidUUID(subEvent.id) ? subEvent.id : (existing ? existing.id : generateUUID());
+            const toSave: FestSubEvent = { ...subEvent, id: validId, academicYear: subEvent.academicYear || '2026-27' };
 
             const payload = {
                 id: toSave.id,
                 fest_id: toSave.festId,
                 title: toSave.title,
-                organizer: toSave.organizer || null,
-                winner: toSave.winner || null,
-                runner_up: toSave.runnerUp || null,
+                organizer: toSave.organizer || 'SHAIDS Committee',
+                winner: toSave.winner || 'TBD',
+                runner_up: toSave.runnerUp || 'TBD',
                 desc_text: toSave.desc || '',
                 detailed_info: toSave.detailedInfo || null,
                 image: toSave.image || null,
@@ -1661,112 +1833,126 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
             if (error) {
                 console.error('Supabase Fest Sub Event Save Error:', error);
                 toast.error(`Supabase DB Error: ${error.message}`);
-                refreshSingleTable('fest_sub_events');
-                return;
+                return false;
             }
 
-            if (data && data[0]) {
-                const saved = mapFestSubEvent(data[0]);
-                setFestSubEvents(prev => prev.map(f => f.id === saved.id ? saved : f));
+            if (existing) {
+                if (existing.image && existing.image !== toSave.image) deleteMediaFile(existing.image);
+                if (existing.eventGallery) {
+                    const newGallery = toSave.eventGallery || [];
+                    existing.eventGallery.forEach(img => {
+                        if (!newGallery.includes(img)) deleteMediaFile(img);
+                    });
+                }
             }
+
+            const saved = data && data[0] ? mapFestSubEvent(data[0]) : toSave;
+            const nextSubEvents = existing
+                ? festSubEvents.map(f => f.id === saved.id ? saved : f)
+                : [saved, ...festSubEvents];
+            setFestSubEvents(nextSubEvents);
+            patchCacheSnapshot({ festSubEvents: nextSubEvents });
+            broadcastSync({ type: 'PATCH', table: 'fest_sub_events', eventType: existing ? 'UPDATE' : 'INSERT', item: saved });
+
             toast.success('Fest sub-event saved live!');
             scheduleSingleTableRefresh('fest_sub_events');
+            return true;
         } catch (err: unknown) {
             const msg = err instanceof Error ? err.message : 'Failed to save fest sub-event';
             toast.error(`Live DB Error: ${msg}`);
+            return false;
         }
     };
 
-    const deleteFestSubEvent = async (id: string) => {
+    const deleteFestSubEvent = async (id: string): Promise<boolean> => {
         try {
             const target = festSubEvents.find(f => f.id === id);
+
+            if (isValidUUID(id)) {
+                if (!isSupabaseConfigured || !supabase) {
+                    toast.error('Live Supabase Database is not configured!');
+                    return false;
+                }
+
+                const { error } = await supabase.from('fest_sub_events').delete().eq('id', id);
+                if (error) {
+                    console.error('Supabase Fest Delete Error:', error);
+                    toast.error(`Supabase Delete Error: ${error.message}`);
+                    return false;
+                }
+            }
+
             if (target) {
                 if (target.image) deleteMediaFile(target.image);
                 if (target.eventGallery) target.eventGallery.forEach(img => deleteMediaFile(img));
             }
 
-            // 1. Instant 0ms Optimistic Update & Cross-Tab Broadcast
-            setFestSubEvents(prev => prev.filter(f => f.id !== id));
+            const nextSubEvents = festSubEvents.filter(f => f.id !== id);
+            setFestSubEvents(nextSubEvents);
+            patchCacheSnapshot({ festSubEvents: nextSubEvents });
             broadcastSync({ type: 'PATCH', table: 'fest_sub_events', eventType: 'DELETE', id });
 
-            if (!isValidUUID(id)) {
-                toast.success('Fest sub-event deleted!');
-                return;
-            }
-
-            if (!isSupabaseConfigured || !supabase) {
-                toast.error('Live Supabase Database is not configured!');
-                return;
-            }
-
-            const { error } = await supabase.from('fest_sub_events').delete().eq('id', id);
-
-            if (error) {
-                console.error('Supabase Fest Delete Error:', error);
-                toast.error(`Supabase Delete Error: ${error.message}`);
-                refreshSingleTable('fest_sub_events');
-                return;
-            }
-
-            toast.success('Fest sub-event deleted live!');
-            scheduleSingleTableRefresh('fest_sub_events');
+            toast.success(isValidUUID(id) ? 'Fest sub-event deleted live!' : 'Fest sub-event deleted!');
+            if (isValidUUID(id)) scheduleSingleTableRefresh('fest_sub_events');
+            return true;
         } catch (err: unknown) {
             const msg = err instanceof Error ? err.message : 'Failed to delete fest sub-event';
             toast.error(`Live DB Error: ${msg}`);
+            return false;
         }
     };
 
-    const saveFestGallery = async (festId: 'vectors' | 'kurukshetra' | 'rhythms', gallery: string[]) => {
+    const saveFestGallery = async (festId: 'vectors' | 'kurukshetra' | 'rhythms', gallery: string[]): Promise<boolean> => {
         try {
             if (!isSupabaseConfigured || !supabase) {
                 toast.error('Live Supabase Database is not configured!');
-                return;
+                return false;
             }
 
             const oldList = festGalleries[festId] || [];
-            oldList.forEach(img => {
-                if (!gallery.includes(img)) deleteMediaFile(img);
-            });
-
-            // 1. Instant 0ms Optimistic Update & Cross-Tab Broadcast
-            setFestGalleries(prev => ({ ...prev, [festId]: gallery }));
-            broadcastSync({ type: 'PATCH', table: 'fest_galleries', eventType: 'UPDATE', item: { id: festId, gallery } });
 
             const { error } = await supabase.from('fest_galleries').upsert({
                 id: festId,
-                gallery
+                gallery,
+                updated_at: new Date().toISOString()
             });
 
             if (error) {
                 console.error('Supabase Fest Gallery Save Error:', error);
                 toast.error(`Supabase DB Error: ${error.message}`);
-                refreshSingleTable('fest_galleries');
-                return;
+                return false;
             }
+
+            oldList.forEach(img => {
+                if (!gallery.includes(img)) deleteMediaFile(img);
+            });
+
+            const nextGalleries: FestGalleries = { ...festGalleries, [festId]: gallery };
+            setFestGalleries(nextGalleries);
+            patchCacheSnapshot({ festGalleries: nextGalleries });
+            broadcastSync({ type: 'PATCH', table: 'fest_galleries', eventType: 'UPDATE', item: { id: festId, gallery } });
 
             toast.success(`${festId.toUpperCase()} fest gallery updated live!`);
             scheduleSingleTableRefresh('fest_galleries');
+            return true;
         } catch (err: unknown) {
             const msg = err instanceof Error ? err.message : 'Failed to save fest gallery';
             toast.error(`Live DB Error: ${msg}`);
+            return false;
         }
     };
 
     // TOPPERS
-    const saveTopper = async (item: TopperItem) => {
+    const saveTopper = async (item: TopperItem): Promise<boolean> => {
         try {
             if (!isSupabaseConfigured || !supabase) {
                 toast.error('Live Supabase Database is not configured!');
-                return;
+                return false;
             }
 
             const existing = toppers.find(t => t.id === item.id);
             const validId = item.id && isValidUUID(item.id) ? item.id : (existing ? existing.id : generateUUID());
             const toSave: TopperItem = { ...item, id: validId };
-
-            // 1. Instant 0ms Optimistic Update & Cross-Tab Broadcast
-            setToppers(prev => existing ? prev.map(t => t.id === validId ? toSave : t) : [...prev, toSave]);
-            broadcastSync({ type: 'PATCH', table: 'toppers', eventType: existing ? 'UPDATE' : 'INSERT', item: toSave });
 
             const payload = {
                 id: toSave.id,
@@ -1782,70 +1968,69 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
             if (error) {
                 console.error('Supabase Topper Save Error:', error);
                 toast.error(`Supabase DB Error: ${error.message}`);
-                refreshSingleTable('toppers');
-                return;
+                return false;
             }
 
-            if (data && data[0]) {
-                const saved = mapTopper(data[0]);
-                setToppers(prev => prev.map(t => t.id === saved.id ? saved : t));
-            }
+            const saved = data && data[0] ? mapTopper(data[0]) : toSave;
+            const nextToppers = existing
+                ? toppers.map(t => t.id === saved.id ? saved : t)
+                : [...toppers, saved];
+            setToppers(nextToppers);
+            patchCacheSnapshot({ toppers: nextToppers });
+            broadcastSync({ type: 'PATCH', table: 'toppers', eventType: existing ? 'UPDATE' : 'INSERT', item: saved });
+
             toast.success('Academic topper saved live!');
             scheduleSingleTableRefresh('toppers');
+            return true;
         } catch (err: unknown) {
             const msg = err instanceof Error ? err.message : 'Failed to save topper record';
             toast.error(`Live DB Error: ${msg}`);
+            return false;
         }
     };
 
-    const deleteTopper = async (id: string) => {
+    const deleteTopper = async (id: string): Promise<boolean> => {
         try {
-            // 1. Instant 0ms Optimistic Update & Cross-Tab Broadcast
-            setToppers(prev => prev.filter(t => t.id !== id));
+            if (isValidUUID(id)) {
+                if (!isSupabaseConfigured || !supabase) {
+                    toast.error('Live Supabase Database is not configured!');
+                    return false;
+                }
+
+                const { error } = await supabase.from('toppers').delete().eq('id', id);
+                if (error) {
+                    console.error('Supabase Topper Delete Error:', error);
+                    toast.error(`Supabase Delete Error: ${error.message}`);
+                    return false;
+                }
+            }
+
+            const nextToppers = toppers.filter(t => t.id !== id);
+            setToppers(nextToppers);
+            patchCacheSnapshot({ toppers: nextToppers });
             broadcastSync({ type: 'PATCH', table: 'toppers', eventType: 'DELETE', id });
 
-            if (!isValidUUID(id)) {
-                toast.success('Topper record deleted!');
-                return;
-            }
-
-            if (!isSupabaseConfigured || !supabase) {
-                toast.error('Live Supabase Database is not configured!');
-                return;
-            }
-
-            const { error } = await supabase.from('toppers').delete().eq('id', id);
-
-            if (error) {
-                console.error('Supabase Topper Delete Error:', error);
-                toast.error(`Supabase Delete Error: ${error.message}`);
-                refreshSingleTable('toppers');
-                return;
-            }
-
-            toast.success('Topper record deleted live!');
-            scheduleSingleTableRefresh('toppers');
+            toast.success(isValidUUID(id) ? 'Topper record deleted live!' : 'Topper record deleted!');
+            if (isValidUUID(id)) scheduleSingleTableRefresh('toppers');
+            return true;
         } catch (err: unknown) {
             const msg = err instanceof Error ? err.message : 'Failed to delete topper record';
             toast.error(`Live DB Error: ${msg}`);
+            return false;
         }
     };
 
     // DOMAIN AWARDS
-    const saveDomainAward = async (item: DomainAwardItem) => {
+    const saveDomainAward = async (item: DomainAwardItem): Promise<boolean> => {
         try {
             if (!isSupabaseConfigured || !supabase) {
                 toast.error('Live Supabase Database is not configured!');
-                return;
+                return false;
             }
 
             const existing = domainAwards.find(d => d.id === item.id);
             const validId = item.id && isValidUUID(item.id) ? item.id : (existing ? existing.id : generateUUID());
             const toSave: DomainAwardItem = { ...item, id: validId };
-
-            // 1. Instant 0ms Optimistic Update & Cross-Tab Broadcast
-            setDomainAwards(prev => existing ? prev.map(d => d.id === validId ? toSave : d) : [...prev, toSave]);
-            broadcastSync({ type: 'PATCH', table: 'domain_awards', eventType: existing ? 'UPDATE' : 'INSERT', item: toSave });
 
             const payload = {
                 id: toSave.id,
@@ -1859,74 +2044,68 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
             if (error) {
                 console.error('Supabase Domain Award Save Error:', error);
                 toast.error(`Supabase DB Error: ${error.message}`);
-                refreshSingleTable('domain_awards');
-                return;
+                return false;
             }
 
-            if (data && data[0]) {
-                const saved = mapDomainAward(data[0]);
-                setDomainAwards(prev => prev.map(d => d.id === saved.id ? saved : d));
-            }
+            const saved = data && data[0] ? mapDomainAward(data[0]) : toSave;
+            const nextAwards = existing
+                ? domainAwards.map(d => d.id === saved.id ? saved : d)
+                : [...domainAwards, saved];
+            setDomainAwards(nextAwards);
+            patchCacheSnapshot({ domainAwards: nextAwards });
+            broadcastSync({ type: 'PATCH', table: 'domain_awards', eventType: existing ? 'UPDATE' : 'INSERT', item: saved });
+
             toast.success('Domain award saved live!');
             scheduleSingleTableRefresh('domain_awards');
+            return true;
         } catch (err: unknown) {
             const msg = err instanceof Error ? err.message : 'Failed to save domain award';
             toast.error(`Live DB Error: ${msg}`);
+            return false;
         }
     };
 
-    const deleteDomainAward = async (id: string) => {
+    const deleteDomainAward = async (id: string): Promise<boolean> => {
         try {
-            // 1. Instant 0ms Optimistic Update & Cross-Tab Broadcast
-            setDomainAwards(prev => prev.filter(d => d.id !== id));
+            if (isValidUUID(id)) {
+                if (!isSupabaseConfigured || !supabase) {
+                    toast.error('Live Supabase Database is not configured!');
+                    return false;
+                }
+
+                const { error } = await supabase.from('domain_awards').delete().eq('id', id);
+                if (error) {
+                    console.error('Supabase Domain Award Delete Error:', error);
+                    toast.error(`Supabase Delete Error: ${error.message}`);
+                    return false;
+                }
+            }
+
+            const nextAwards = domainAwards.filter(d => d.id !== id);
+            setDomainAwards(nextAwards);
+            patchCacheSnapshot({ domainAwards: nextAwards });
             broadcastSync({ type: 'PATCH', table: 'domain_awards', eventType: 'DELETE', id });
 
-            if (!isValidUUID(id)) {
-                toast.success('Domain award deleted!');
-                return;
-            }
-
-            if (!isSupabaseConfigured || !supabase) {
-                toast.error('Live Supabase Database is not configured!');
-                return;
-            }
-
-            const { error } = await supabase.from('domain_awards').delete().eq('id', id);
-
-            if (error) {
-                console.error('Supabase Domain Award Delete Error:', error);
-                toast.error(`Supabase Delete Error: ${error.message}`);
-                refreshSingleTable('domain_awards');
-                return;
-            }
-
-            toast.success('Domain award deleted live!');
-            scheduleSingleTableRefresh('domain_awards');
+            toast.success(isValidUUID(id) ? 'Domain award deleted live!' : 'Domain award deleted!');
+            if (isValidUUID(id)) scheduleSingleTableRefresh('domain_awards');
+            return true;
         } catch (err: unknown) {
             const msg = err instanceof Error ? err.message : 'Failed to delete domain award';
             toast.error(`Live DB Error: ${msg}`);
+            return false;
         }
     };
 
     // HOME CONFIG
-    const updateHomeConfig = async (config: HomeConfig) => {
+    const updateHomeConfig = async (config: HomeConfig): Promise<boolean> => {
         try {
             if (!isSupabaseConfigured || !supabase) {
                 toast.error('Live Supabase Database is not configured!');
-                return;
+                return false;
             }
 
-            if (homeConfig.image_events && homeConfig.image_events !== config.image_events) deleteMediaFile(homeConfig.image_events);
-            if (homeConfig.image_team && homeConfig.image_team !== config.image_team) deleteMediaFile(homeConfig.image_team);
-            if (homeConfig.image_resources && homeConfig.image_resources !== config.image_resources) deleteMediaFile(homeConfig.image_resources);
-            if (homeConfig.image_staff && homeConfig.image_staff !== config.image_staff) deleteMediaFile(homeConfig.image_staff);
-
-            // 1. Instant 0ms Optimistic Update & Cross-Tab Broadcast
-            setHomeConfig(config);
-            broadcastSync({ type: 'SET_STATE', table: 'home_config', data: config });
-
             const payload = {
-                id: 'main',
+                id: 'default',
                 hero_headline: config.hero_headline,
                 hero_subtitle: config.hero_subtitle,
                 announcement_text: config.announcement_text,
@@ -1937,7 +2116,8 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
                 image_events: config.image_events || null,
                 image_team: config.image_team || null,
                 image_resources: config.image_resources || null,
-                image_staff: config.image_staff || null
+                image_staff: config.image_staff || null,
+                updated_at: new Date().toISOString()
             };
 
             const { data, error } = await supabase.from('home_config').upsert(payload).select();
@@ -1945,18 +2125,34 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
             if (error) {
                 console.error('Supabase Home Config Error:', error);
                 toast.error(`Supabase DB Error: ${error.message}`);
-                refreshSingleTable('home_config');
-                return;
+                return false;
             }
 
-            if (data && data[0]) {
-                setHomeConfig(data[0] as unknown as HomeConfig);
+            // Clean up replaced storage files only after DB persistence succeeds
+            if (homeConfig.image_events && homeConfig.image_events !== config.image_events) deleteMediaFile(homeConfig.image_events);
+            if (homeConfig.image_team && homeConfig.image_team !== config.image_team) deleteMediaFile(homeConfig.image_team);
+            if (homeConfig.image_resources && homeConfig.image_resources !== config.image_resources) deleteMediaFile(homeConfig.image_resources);
+            if (homeConfig.image_staff && homeConfig.image_staff !== config.image_staff) deleteMediaFile(homeConfig.image_staff);
+
+            // Clean up any legacy duplicate 'main' row so home_config stays a single canonical 'default' row
+            try {
+                await supabase.from('home_config').delete().eq('id', 'main');
+            } catch {
+                // Non-fatal if cleanup policy prevents delete; 'default' already has latest updated_at
             }
+
+            const savedConfig = data && data[0] ? mapHomeConfig(data[0]) : config;
+            setHomeConfig(savedConfig);
+            patchCacheSnapshot({ homeConfig: savedConfig });
+            broadcastSync({ type: 'SET_STATE', table: 'home_config', data: savedConfig });
+
             toast.success('Homepage details updated live!');
             scheduleSingleTableRefresh('home_config');
+            return true;
         } catch (err: unknown) {
             const msg = err instanceof Error ? err.message : 'Failed to update homepage config';
             toast.error(`Live DB Error: ${msg}`);
+            return false;
         }
     };
 
