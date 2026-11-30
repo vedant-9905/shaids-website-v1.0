@@ -9,6 +9,7 @@ import {
 import { uploadMediaFile, generateUUID } from '@/lib/supabase';
 import { sanitizeSafeUrl } from '@/lib/utils';
 import { AdminModal } from '@/components/admin/admin-modal';
+import { AdminShell } from '@/components/admin/admin-shell';
 import {
     Calendar, Users, GraduationCap, FileText, Plus, Trash2, Edit3, X, Sparkles, Info,
     Image as ImageIcon, Award, Trophy, Upload, Save, Star, ChevronUp, ChevronDown, GripVertical
@@ -23,7 +24,7 @@ const ImageCropperModal = dynamic(
     { ssr: false }
 );
 
-export default function AdminDashboardPage() {
+function AdminDashboardContent() {
     const {
         events, team, staff, resources, projects, nptel, highlights, festSubEvents, festGalleries, toppers, domainAwards, homeConfig, loading,
         saveEvent, deleteEvent, saveTeamMember, deleteTeamMember, reorderTeamMembers,
@@ -2552,5 +2553,13 @@ export default function AdminDashboardPage() {
                 />
             )}
         </div>
+    );
+}
+
+export default function AdminDashboardPage() {
+    return (
+        <AdminShell>
+            <AdminDashboardContent />
+        </AdminShell>
     );
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, useRef, useCallback } from 'react';
-import { useRouter, usePathname } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import Link from 'next/link';
 import { Shield, LogOut, ExternalLink, Clock } from 'lucide-react';
@@ -12,25 +12,23 @@ const INACTIVITY_TIMEOUT_MS = 3 * 60 * 1000; // 3 minutes
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
     const router = useRouter();
-    const pathname = usePathname();
     const [authenticated, setAuthenticated] = useState<boolean | null>(null);
     const timeoutRef = useRef<NodeJS.Timeout | null>(null);
-    const isLoginRoute = pathname === '/admin/login';
 
-    const handleLogout = useCallback((isAuto = false) => {
+    const handleLogout = useCallback(async (isAuto = false) => {
         if (typeof window !== 'undefined') {
             sessionStorage.removeItem('shaids_admin_session');
         }
-        if (supabase) {
-            supabase.auth.signOut().catch(() => {});
-        }
         setAuthenticated(false);
+        if (supabase) {
+            await supabase.auth.signOut().catch(() => {});
+        }
         if (isAuto) {
             toast.warning('Logged out due to inactivity');
         } else {
             toast.info('Logged out successfully');
         }
-        router.push('/admin/login');
+        router.replace('/admin/login');
     }, [router]);
 
     const resetTimer = useCallback(() => {
@@ -38,13 +36,11 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             clearTimeout(timeoutRef.current);
         }
         timeoutRef.current = setTimeout(() => {
-            handleLogout(true);
+            void handleLogout(true);
         }, INACTIVITY_TIMEOUT_MS);
     }, [handleLogout]);
 
     useEffect(() => {
-        if (isLoginRoute) return;
-
         let cancelled = false;
 
         async function checkAuth() {
@@ -58,7 +54,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                         setTimeout(() => resolve({ data: { session: null } }), 3000)
                     );
                     const res = await Promise.race([sessionPromise, timeoutPromise]);
-                    if (res?.data?.session) {
+                    if (res?.data?.session?.user) {
                         isUserAuthenticated = true;
                     } else {
                         sessionStorage.removeItem('shaids_admin_session');
@@ -94,7 +90,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         if (isSupabaseConfigured && supabase) {
             authListener = supabase.auth.onAuthStateChange((_event, session) => {
                 if (cancelled) return;
-                const active = Boolean(session);
+                const active = Boolean(session?.user);
                 setAuthenticated(active);
                 if (!active) {
                     sessionStorage.removeItem('shaids_admin_session');
@@ -107,10 +103,10 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             cancelled = true;
             authListener?.data.subscription.unsubscribe();
         };
-    }, [isLoginRoute, router]);
+    }, [router]);
 
     useEffect(() => {
-        if (authenticated === true && !isLoginRoute) {
+        if (authenticated === true) {
             resetTimer();
 
             const activityEvents = ['mousemove', 'keydown', 'mousedown', 'touchstart', 'scroll'];
@@ -123,11 +119,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                 activityEvents.forEach(evt => window.removeEventListener(evt, handleUserActivity));
             };
         }
-    }, [authenticated, isLoginRoute, resetTimer]);
-
-    if (isLoginRoute) {
-        return <>{children}</>;
-    }
+    }, [authenticated, resetTimer]);
 
     if (authenticated !== true) {
         return (

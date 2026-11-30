@@ -527,8 +527,14 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
                 break;
             }
             case 'fest_galleries': {
-                if (newRecord?.id && newRecord?.gallery) {
-                    setFestGalleries(prev => ({ ...prev, [newRecord.id]: newRecord.gallery }));
+                if (eventType !== 'DELETE' && newRecord?.id && Array.isArray(newRecord.gallery)) {
+                    const gallery = newRecord.gallery;
+                    const id = newRecord.id;
+                    setFestGalleries(prev => {
+                        const next = { ...prev, [id]: gallery };
+                        patchCacheSnapshot({ festGalleries: next });
+                        return next;
+                    });
                 }
                 break;
             }
@@ -559,7 +565,7 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
                 break;
             }
             case 'home_config': {
-                if (newRecord) {
+                if (eventType !== 'DELETE' && newRecord && (newRecord.id || 'hero_headline' in newRecord)) {
                     const mapped = mapHomeConfig(newRecord);
                     setHomeConfig(mapped);
                     patchCacheSnapshot({ homeConfig: mapped });
@@ -610,7 +616,7 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
         try {
             switch (tableName) {
                 case 'events': {
-                    const { data, error } = await supabase.from('events').select('*');
+                    const { data, error } = await supabase.from('events').select('*').order('created_at', { ascending: false });
                     if (error) { console.warn('Events refresh error:', error.message); break; }
                     if (data) {
                         const mapped = data.map(mapEvent);
@@ -620,7 +626,7 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
                     break;
                 }
                 case 'team': {
-                    const { data, error } = await supabase.from('team').select('*');
+                    const { data, error } = await supabase.from('team').select('*').order('created_at', { ascending: true });
                     if (error) { console.warn('Team refresh error:', error.message); break; }
                     if (data) {
                         const mapped = data.map(mapTeam);
@@ -631,7 +637,7 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
                     break;
                 }
                 case 'staff': {
-                    const { data, error } = await supabase.from('staff').select('*');
+                    const { data, error } = await supabase.from('staff').select('*').order('created_at', { ascending: true });
                     if (error) { console.warn('Staff refresh error:', error.message); break; }
                     if (data) {
                         const mapped = data.map(mapStaff);
@@ -642,7 +648,7 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
                     break;
                 }
                 case 'resources': {
-                    const { data, error } = await supabase.from('resources').select('*');
+                    const { data, error } = await supabase.from('resources').select('*').order('created_at', { ascending: false });
                     if (error) { console.warn('Resources refresh error:', error.message); break; }
                     if (data) {
                         const mapped = data.map(mapResource);
@@ -652,7 +658,7 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
                     break;
                 }
                 case 'projects': {
-                    const { data, error } = await supabase.from('projects').select('*');
+                    const { data, error } = await supabase.from('projects').select('*').order('created_at', { ascending: false });
                     if (error) { console.warn('Projects refresh error:', error.message); break; }
                     if (data) {
                         const mapped = data.map(mapProject);
@@ -662,7 +668,7 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
                     break;
                 }
                 case 'nptel': {
-                    const { data, error } = await supabase.from('nptel').select('*');
+                    const { data, error } = await supabase.from('nptel').select('*').order('created_at', { ascending: false });
                     if (error) { console.warn('NPTEL refresh error:', error.message); break; }
                     if (data) {
                         const mapped = data.map(mapNptel);
@@ -672,7 +678,7 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
                     break;
                 }
                 case 'highlights': {
-                    const { data, error } = await supabase.from('highlights').select('*');
+                    const { data, error } = await supabase.from('highlights').select('*').order('created_at', { ascending: false });
                     if (error) { console.warn('Highlights refresh error:', error.message); break; }
                     if (data) {
                         const mapped = data.map(mapHighlight);
@@ -682,7 +688,7 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
                     break;
                 }
                 case 'fest_sub_events': {
-                    const { data, error } = await supabase.from('fest_sub_events').select('*');
+                    const { data, error } = await supabase.from('fest_sub_events').select('*').order('created_at', { ascending: false });
                     if (error) { console.warn('Fest sub-events refresh error:', error.message); break; }
                     if (data) {
                         const mapped = data.map(mapFestSubEvent);
@@ -708,7 +714,7 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
                     break;
                 }
                 case 'toppers': {
-                    const { data, error } = await supabase.from('toppers').select('*');
+                    const { data, error } = await supabase.from('toppers').select('*').order('created_at', { ascending: true });
                     if (error) { console.warn('Toppers refresh error:', error.message); break; }
                     if (data) {
                         const mapped = data.map(mapTopper);
@@ -718,7 +724,7 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
                     break;
                 }
                 case 'domain_awards': {
-                    const { data, error } = await supabase.from('domain_awards').select('*');
+                    const { data, error } = await supabase.from('domain_awards').select('*').order('created_at', { ascending: true });
                     if (error) { console.warn('Domain awards refresh error:', error.message); break; }
                     if (data) {
                         const mapped = data.map(mapDomainAward);
@@ -762,17 +768,17 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
         inFlightRefreshPromise = (async () => {
             try {
                 const [evRes, tmRes, stRes, rsRes, prRes, npRes, hlRes, fsRes, fgRes, tpRes, daRes, hcRes] = await Promise.all([
-                    supabase.from('events').select('*'),
-                    supabase.from('team').select('*'),
-                    supabase.from('staff').select('*'),
-                    supabase.from('resources').select('*'),
-                    supabase.from('projects').select('*'),
-                    supabase.from('nptel').select('*'),
-                    supabase.from('highlights').select('*'),
-                    supabase.from('fest_sub_events').select('*'),
+                    supabase.from('events').select('*').order('created_at', { ascending: false }),
+                    supabase.from('team').select('*').order('created_at', { ascending: true }),
+                    supabase.from('staff').select('*').order('created_at', { ascending: true }),
+                    supabase.from('resources').select('*').order('created_at', { ascending: false }),
+                    supabase.from('projects').select('*').order('created_at', { ascending: false }),
+                    supabase.from('nptel').select('*').order('created_at', { ascending: false }),
+                    supabase.from('highlights').select('*').order('created_at', { ascending: false }),
+                    supabase.from('fest_sub_events').select('*').order('created_at', { ascending: false }),
                     supabase.from('fest_galleries').select('*'),
-                    supabase.from('toppers').select('*'),
-                    supabase.from('domain_awards').select('*'),
+                    supabase.from('toppers').select('*').order('created_at', { ascending: true }),
+                    supabase.from('domain_awards').select('*').order('created_at', { ascending: true }),
                     fetchHomeConfigRow()
                 ]);
 
@@ -980,15 +986,7 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
                             payload.new,
                             payload.old
                         );
-                        // Forward to other tabs for zero-network cross-tab parity
-                        broadcastSync({
-                            type: 'PATCH',
-                            table: payload.table,
-                            eventType: payload.eventType,
-                            item: payload.new,
-                            id: payload.old?.id || payload.new?.id
-                        });
-                        // Non-blocking targeted single-table consistency check
+                        // Non-blocking targeted single-table consistency check (and snapshot cache update)
                         scheduleSingleTableRefresh(payload.table);
                     }
                 )
@@ -1049,7 +1047,7 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
             window.removeEventListener('focus', triggerSmartCheck);
             window.removeEventListener('online', triggerSmartCheck);
         };
-    }, [refreshContent, applyRealtimePatch, applySetState, broadcastSync, scheduleSingleTableRefresh]);
+    }, [refreshContent, applyRealtimePatch, applySetState, scheduleSingleTableRefresh]);
 
     // --- SUPABASE-CONFIRMED MUTATION OPERATIONS ---
 
