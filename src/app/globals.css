@@ -129,7 +129,7 @@
   --accent-foreground: oklch(0.205 0 0);
 
   --muted: oklch(0.96 0 0);
-  --muted-foreground: oklch(0.556 0 0);
+  --muted-foreground: oklch(0.42 0 0);
 
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
@@ -285,6 +285,7 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
+    scrollbar-gutter: stable;
   }
 
   * {
@@ -295,6 +296,7 @@
     @apply bg-background text-foreground;
     position: relative;
     overflow-x: clip;
+    line-height: 1.6;
     background-color: var(--background);
     background-image: var(--bg-gradient-1), var(--bg-gradient-2), var(--bg-conic);
   }
@@ -347,12 +349,18 @@
   :focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
+    border-radius: 4px;
   }
 
   /* Selection color */
   ::selection {
     background: oklch(0.65 0.3 290 / 0.3);
     color: white;
+  }
+
+  /* Prose paragraph measure */
+  p {
+    max-width: 75ch;
   }
 
   /* Accessibility: Prefers reduced motion */
@@ -364,6 +372,9 @@
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
+    }
+    .animate-marquee {
+      animation: none !important;
     }
   }
 }

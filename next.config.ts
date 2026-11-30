@@ -4,7 +4,9 @@ const nextConfig: NextConfig = {
   experimental: {
     agentUpgrade: 'security',
   },
+  allowedDevOrigins: ['192.168.0.103', '192.168.*.*', '127.0.0.1'],
   images: {
+    formats: ['image/avif', 'image/webp'],
     qualities: [50, 75, 80, 85, 90, 100],
     remotePatterns: [
       // Google OAuth profile pictures
@@ -46,4 +48,3 @@ const nextConfig: NextConfig = {
 };
 
 export default nextConfig;
-
