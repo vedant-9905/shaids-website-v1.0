@@ -321,10 +321,7 @@ Accessible at `/admin` with credential-based authentication.
 
 ### Utility Classes
 - `.glass` – Frosted glassmorphic panel (24px blur, saturate 180%)
-- `.glass-card` – Lighter glass variant (16px blur)
-- `.neon-border` – Glowing neon box-shadow + border
 - `.text-gradient` – Primary → Blue → Secondary gradient text
-- `.no-scrollbar` – Hidden scrollbar for overflow containers
 
 ---
 
