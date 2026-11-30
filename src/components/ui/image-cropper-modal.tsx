@@ -3,10 +3,11 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { X, ZoomIn, ZoomOut, Check, RotateCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useDialogBehavior } from '@/lib/use-dialog';
 
 interface ImageCropperModalProps {
     file: File | null;
-    aspectRatio?: number; // e.g. 1 for square, 16/9 for banner
+    aspectRatio?: number;
     onCropComplete: (croppedFile: File) => void;
     onCancel: () => void;
 }
@@ -25,6 +26,7 @@ export function ImageCropperModal({
 
     const imgRef = useRef<HTMLImageElement | null>(null);
     const containerRef = useRef<HTMLDivElement | null>(null);
+    const dialogRef = useRef<HTMLDivElement | null>(null);
 
     const imageSrc = React.useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
 
@@ -33,6 +35,9 @@ export function ImageCropperModal({
             if (imageSrc) URL.revokeObjectURL(imageSrc);
         };
     }, [imageSrc]);
+
+    const isOpen = Boolean(file && imageSrc);
+    useDialogBehavior(isOpen, onCancel, dialogRef);
 
     if (!file || !imageSrc) return null;
 
@@ -60,7 +65,6 @@ export function ImageCropperModal({
         const ctx = canvas.getContext('2d');
         if (!ctx) return;
 
-        // Output crop dimensions
         const cropWidth = 800;
         const cropHeight = Math.round(cropWidth / aspectRatio);
         canvas.width = cropWidth;
@@ -68,7 +72,6 @@ export function ImageCropperModal({
 
         const img = imgRef.current;
 
-        // Draw onto canvas taking into account scale, position, rotation
         ctx.save();
         ctx.fillStyle = '#000000';
         ctx.fillRect(0, 0, cropWidth, cropHeight);
@@ -77,12 +80,10 @@ export function ImageCropperModal({
         ctx.rotate((rotation * Math.PI) / 180);
         ctx.scale(scale, scale);
 
-        // Calculate aspect fit scale
         const renderScale = Math.max(cropWidth / img.naturalWidth, cropHeight / img.naturalHeight);
         const drawW = img.naturalWidth * renderScale;
         const drawH = img.naturalHeight * renderScale;
 
-        // Apply drag offsets adjusted for scale
         ctx.drawImage(
             img,
             -drawW / 2 + position.x,
@@ -105,13 +106,13 @@ export function ImageCropperModal({
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md">
-            <div className="relative w-full max-w-lg p-6 rounded-[2.5rem] border border-white/10 bg-[#0a0a0a] text-white space-y-6 shadow-2xl">
+        <div role="dialog" aria-modal="true" aria-label="Crop and adjust image" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md">
+            <div ref={dialogRef} tabIndex={-1} className="relative w-full max-w-lg p-6 rounded-[2.5rem] border border-white/10 bg-[#0a0a0a] text-white space-y-6 shadow-2xl">
                 {/* Header */}
                 <div className="flex items-center justify-between pb-3 border-b border-white/10">
-                    <h3 className="text-lg font-bold">Crop & Adjust Image</h3>
-                    <button onClick={onCancel} className="p-2 text-muted-foreground hover:text-white rounded-full">
-                        <X size={18} />
+                    <h3 className="text-lg font-bold">Crop &amp; Adjust Image</h3>
+                    <button type="button" onClick={onCancel} aria-label="Cancel and close" className="p-2 text-zinc-400 hover:text-white rounded-full min-w-[44px] min-h-[44px] flex items-center justify-center">
+                        <X size={18} aria-hidden="true" />
                     </button>
                 </div>
 
@@ -124,10 +125,8 @@ export function ImageCropperModal({
                     onMouseLeave={handleMouseUp}
                     className="relative w-full h-72 bg-black/60 rounded-2xl overflow-hidden border border-white/10 flex items-center justify-center cursor-grab active:cursor-grabbing select-none"
                 >
-                    {/* Background Grid Guide */}
-                    <div className="absolute inset-0 bg-[radial-gradient(#333_1px,transparent_1px)] [background-size:16px_16px] opacity-30 pointer-events-none" />
+                    <div className="absolute inset-0 bg-[radial-gradient(#333_1px,transparent_1px)] [background-size:16px_16px] opacity-30 pointer-events-none" aria-hidden="true" />
 
-                    {/* Image Viewport */}
                     <div
                         style={{
                             transform: `translate(${position.x}px, ${position.y}px) scale(${scale}) rotate(${rotation}deg)`,
@@ -144,15 +143,16 @@ export function ImageCropperModal({
                         />
                     </div>
 
-                    {/* Crop Overlay Mask */}
-                    <div className="absolute inset-0 border-2 border-primary/60 rounded-2xl pointer-events-none shadow-[0_0_0_9999px_rgba(0,0,0,0.5)]" />
+                    <div className="absolute inset-0 border-2 border-primary/60 rounded-2xl pointer-events-none shadow-[0_0_0_9999px_rgba(0,0,0,0.5)]" aria-hidden="true" />
                 </div>
 
                 {/* Controls */}
                 <div className="space-y-4">
                     <div className="flex items-center gap-4">
-                        <ZoomOut size={16} className="text-muted-foreground" />
+                        <ZoomOut size={16} className="text-zinc-400" aria-hidden="true" />
+                        <label htmlFor="crop-zoom-slider" className="sr-only">Zoom level</label>
                         <input
+                            id="crop-zoom-slider"
                             type="range"
                             min="0.5"
                             max="3"
@@ -161,17 +161,17 @@ export function ImageCropperModal({
                             onChange={(e) => setScale(parseFloat(e.target.value))}
                             className="flex-1 accent-primary h-1.5 bg-white/10 rounded-lg cursor-pointer"
                         />
-                        <ZoomIn size={16} className="text-muted-foreground" />
+                        <ZoomIn size={16} className="text-zinc-400" aria-hidden="true" />
                     </div>
 
-                    <div className="flex items-center justify-between text-xs text-muted-foreground">
+                    <div className="flex items-center justify-between text-xs text-zinc-400">
                         <span>Drag image to adjust position</span>
                         <button
                             type="button"
                             onClick={() => setRotation((prev) => (prev + 90) % 360)}
-                            className="flex items-center gap-1.5 hover:text-white font-medium"
+                            className="flex items-center gap-1.5 hover:text-white font-medium min-h-[36px] px-2"
                         >
-                            <RotateCw size={14} /> Rotate
+                            <RotateCw size={14} aria-hidden="true" /> Rotate
                         </button>
                     </div>
                 </div>
@@ -182,7 +182,7 @@ export function ImageCropperModal({
                         Cancel
                     </Button>
                     <Button type="button" variant="neon" onClick={handleCrop} className="rounded-xl font-bold gap-2">
-                        <Check size={16} /> Crop & Save
+                        <Check size={16} aria-hidden="true" /> Crop &amp; Save
                     </Button>
                 </div>
             </div>
