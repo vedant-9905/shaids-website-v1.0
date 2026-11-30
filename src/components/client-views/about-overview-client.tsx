@@ -65,25 +65,25 @@ export function AboutOverviewClient() {
             <motion.div
                 initial={{ opacity: 0, y: 30 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
+                viewport={{ once: true, amount: 'some' }}
                 transition={{ duration: 0.6, ease: "easeOut" }}
                 className="p-8 md:p-12 rounded-[2.5rem] border border-black/10 dark:border-white/10 bg-white/80 dark:bg-[#07070f]/90 backdrop-blur-xl shadow-xl dark:shadow-2xl relative overflow-hidden space-y-6"
             >
-                <div className="absolute top-0 right-0 w-80 h-80 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
-                <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-primary/30 to-transparent" />
+                <div className="absolute top-0 right-0 w-80 h-80 bg-primary/10 rounded-full blur-3xl pointer-events-none" aria-hidden="true" />
+                <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-primary/30 to-transparent pointer-events-none" aria-hidden="true" />
 
                 <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-2xl bg-primary/20 flex items-center justify-center text-primary border border-primary/30">
-                        <Building2 size={22} />
+                    <div className="w-10 h-10 rounded-2xl bg-primary/20 flex items-center justify-center text-primary border border-primary/30 shrink-0">
+                        <Building2 size={22} aria-hidden="true" />
                     </div>
                     <span className="px-3.5 py-1 rounded-full bg-primary/20 text-primary text-xs font-black border border-primary/30 uppercase tracking-[0.2em]">
                         About Department
                     </span>
                 </div>
-                
+
                 <div className="space-y-4 text-sm md:text-base text-muted-foreground leading-relaxed font-normal">
                     <p>
-                        The Department of Artificial Intelligence &amp; Data Science (AI&amp;DS) was established in <strong className="text-foreground font-semibold">2021</strong> with an initial intake of 60 students. In recognition of the growing demand for AI professionals and the department&apos;s steady academic progress, the intake was expanded to <strong className="text-amber-500 dark:text-amber-300 font-semibold">120 students</strong> from the Academic Year <strong className="text-foreground font-semibold">2024–25</strong>.
+                        The Department of Artificial Intelligence &amp; Data Science (AI&amp;DS) was established in <strong className="text-foreground font-semibold">2021</strong> with an initial intake of 60 students. In recognition of the growing demand for AI professionals and the department&apos;s steady academic progress, the intake was expanded to <strong className="text-amber-600 dark:text-amber-300 font-semibold">120 students</strong> from the Academic Year <strong className="text-foreground font-semibold">2024–25</strong>.
                     </p>
                     <p>
                         The department is committed to providing quality education in Artificial Intelligence, Machine Learning, Data Science, Deep Learning, Computer Vision, and emerging technologies through an industry-oriented curriculum that combines strong theoretical foundations with practical learning.
@@ -100,14 +100,14 @@ export function AboutOverviewClient() {
                 <motion.div
                     initial={{ opacity: 0, y: 30 }}
                     whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true }}
+                    viewport={{ once: true, amount: 'some' }}
                     transition={{ duration: 0.6, ease: "easeOut" }}
                     whileHover={{ y: -6, transition: { type: 'spring', stiffness: 300, damping: 20 } }}
-                    className="p-8 md:p-10 rounded-[2.5rem] border border-primary/30 bg-white/90 dark:bg-[#0c0919]/90 dark:bg-gradient-to-br dark:from-primary/20 dark:to-transparent space-y-5 shadow-lg dark:shadow-[0_8px_32px_rgba(0,0,0,0.6)] relative overflow-hidden group"
+                    className="p-8 md:p-10 rounded-[2.5rem] border border-primary/30 bg-white/90 dark:bg-[#0c0919]/90 dark:bg-gradient-to-br dark:from-primary/20 dark:to-transparent space-y-5 shadow-lg dark:shadow-[0_8px_32px_rgba(0,0,0,0.6)] relative overflow-hidden group min-w-0"
                 >
-                    <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-primary/40 to-transparent" />
+                    <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-primary/40 to-transparent pointer-events-none" aria-hidden="true" />
                     <div className="w-14 h-14 rounded-2xl bg-primary/20 flex items-center justify-center text-primary border border-primary/30 group-hover:scale-110 transition-transform duration-300">
-                        <Target size={28} />
+                        <Target size={28} aria-hidden="true" />
                     </div>
                     <h2 className="text-2xl md:text-3xl font-black text-foreground tracking-tight">Department Vision</h2>
                     <p className="text-foreground/90 dark:text-slate-200 leading-relaxed text-base md:text-lg font-medium italic">
@@ -119,27 +119,27 @@ export function AboutOverviewClient() {
                 <motion.div
                     initial={{ opacity: 0, y: 30 }}
                     whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true }}
+                    viewport={{ once: true, amount: 'some' }}
                     transition={{ duration: 0.6, delay: 0.1, ease: "easeOut" }}
                     whileHover={{ y: -6, transition: { type: 'spring', stiffness: 300, damping: 20 } }}
-                    className="p-8 md:p-10 rounded-[2.5rem] border border-secondary/30 bg-white/90 dark:bg-[#0c0919]/90 dark:bg-gradient-to-br dark:from-secondary/20 dark:to-transparent space-y-5 shadow-lg dark:shadow-[0_8px_32px_rgba(0,0,0,0.6)] relative overflow-hidden group"
+                    className="p-8 md:p-10 rounded-[2.5rem] border border-secondary/30 bg-white/90 dark:bg-[#0c0919]/90 dark:bg-gradient-to-br dark:from-secondary/20 dark:to-transparent space-y-5 shadow-lg dark:shadow-[0_8px_32px_rgba(0,0,0,0.6)] relative overflow-hidden group min-w-0"
                 >
-                    <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-secondary/40 to-transparent" />
+                    <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-secondary/40 to-transparent pointer-events-none" aria-hidden="true" />
                     <div className="w-14 h-14 rounded-2xl bg-secondary/20 flex items-center justify-center text-secondary border border-secondary/30 group-hover:scale-110 transition-transform duration-300">
-                        <Compass size={28} />
+                        <Compass size={28} aria-hidden="true" />
                     </div>
                     <h2 className="text-2xl md:text-3xl font-black text-foreground tracking-tight">Department Mission</h2>
                     <ul className="text-foreground/90 dark:text-slate-200 leading-relaxed text-sm md:text-base font-medium space-y-3">
                         <li className="flex items-start gap-3">
-                            <span className="w-2 h-2 rounded-full bg-secondary mt-2 shrink-0" />
+                            <span className="w-2 h-2 rounded-full bg-secondary mt-2 shrink-0" aria-hidden="true" />
                             <span>To offer a strong base knowledge through theory, hands-on lab experience, and the use of the latest technology.</span>
                         </li>
                         <li className="flex items-start gap-3">
-                            <span className="w-2 h-2 rounded-full bg-secondary mt-2 shrink-0" />
+                            <span className="w-2 h-2 rounded-full bg-secondary mt-2 shrink-0" aria-hidden="true" />
                             <span>To offer a platform for engaging with professionals from the industry.</span>
                         </li>
                         <li className="flex items-start gap-3">
-                            <span className="w-2 h-2 rounded-full bg-secondary mt-2 shrink-0" />
+                            <span className="w-2 h-2 rounded-full bg-secondary mt-2 shrink-0" aria-hidden="true" />
                             <span>To inculcate social awareness through co-curricular and extracurricular activities.</span>
                         </li>
                     </ul>
@@ -151,11 +151,11 @@ export function AboutOverviewClient() {
                 <motion.div
                     initial={{ opacity: 0, x: -20 }}
                     whileInView={{ opacity: 1, x: 0 }}
-                    viewport={{ once: true }}
+                    viewport={{ once: true, amount: 'some' }}
                     className="flex items-center gap-3"
                 >
                     <h2 className="text-2xl md:text-3xl font-bold tracking-tight text-foreground">Core Technical Domains</h2>
-                    <div className="h-px flex-1 bg-gradient-to-r from-black/10 dark:from-white/10 to-transparent" />
+                    <div className="h-px flex-1 bg-gradient-to-r from-black/10 dark:from-white/10 to-transparent" aria-hidden="true" />
                 </motion.div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -163,16 +163,16 @@ export function AboutOverviewClient() {
                         const Icon = dom.icon;
                         return (
                             <motion.div
-                                key={i}
+                                key={dom.title}
                                 initial={{ opacity: 0, y: 25 }}
                                 whileInView={{ opacity: 1, y: 0 }}
-                                viewport={{ once: true }}
+                                viewport={{ once: true, amount: 'some' }}
                                 transition={{ duration: 0.5, delay: i * 0.1, ease: "easeOut" }}
                                 whileHover={{ y: -6, transition: { type: 'spring', stiffness: 300, damping: 20 } }}
-                                className="p-6 rounded-3xl border border-black/10 dark:border-white/10 bg-white/80 dark:bg-white/5 space-y-3 hover:border-primary/40 hover:bg-black/5 dark:hover:bg-white/10 transition-colors duration-300 shadow-md dark:shadow-lg group relative overflow-hidden"
+                                className="p-6 rounded-3xl border border-black/10 dark:border-white/10 bg-white/80 dark:bg-white/5 space-y-3 hover:border-primary/40 hover:bg-black/5 dark:hover:bg-white/10 transition-colors duration-300 shadow-md dark:shadow-lg group relative overflow-hidden min-w-0"
                             >
                                 <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary border border-primary/20 group-hover:scale-110 transition-transform duration-300">
-                                    <Icon size={24} />
+                                    <Icon size={24} aria-hidden="true" />
                                 </div>
                                 <h3 className="font-bold text-lg text-foreground leading-snug">{dom.title}</h3>
                                 <p className="text-sm text-muted-foreground leading-relaxed">{dom.desc}</p>
@@ -188,30 +188,30 @@ export function AboutOverviewClient() {
                 <motion.div
                     initial={{ opacity: 0, y: 30 }}
                     whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true }}
+                    viewport={{ once: true, amount: 'some' }}
                     transition={{ duration: 0.6 }}
-                    className="p-8 md:p-10 rounded-[2.5rem] border border-black/[0.08] dark:border-white/15 bg-white/90 dark:bg-[#0c0919]/90 backdrop-blur-2xl space-y-6 shadow-lg dark:shadow-[0_8px_32px_rgba(0,0,0,0.6)] relative overflow-hidden"
+                    className="p-8 md:p-10 rounded-[2.5rem] border border-black/[0.08] dark:border-white/15 bg-white/90 dark:bg-[#0c0919]/90 backdrop-blur-2xl space-y-6 shadow-lg dark:shadow-[0_8px_32px_rgba(0,0,0,0.6)] relative overflow-hidden min-w-0"
                 >
-                    <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-primary/30 to-transparent" />
+                    <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-primary/30 to-transparent pointer-events-none" aria-hidden="true" />
                     <h2 className="text-2xl font-black flex items-center gap-3 text-foreground">
-                        <BookOpen className="text-primary" size={24} />
+                        <BookOpen className="text-primary shrink-0" size={24} aria-hidden="true" />
                         Program Educational Objectives (PEOs)
                     </h2>
                     <div className="space-y-4">
                         {peos.map((peo, i) => (
                             <motion.div
-                                key={i}
+                                key={peo.number}
                                 initial={{ opacity: 0, x: -10 }}
                                 whileInView={{ opacity: 1, x: 0 }}
-                                viewport={{ once: true }}
+                                viewport={{ once: true, amount: 'some' }}
                                 transition={{ duration: 0.4, delay: i * 0.1 }}
                                 className="p-5 rounded-2xl bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 space-y-2 hover:border-primary/30 transition-all"
                             >
-                                <div className="flex items-center gap-2">
+                                <div className="flex items-center gap-2 flex-wrap">
                                     <span className="px-2.5 py-0.5 rounded-md bg-primary/20 text-primary text-xs font-black tracking-wider uppercase border border-primary/30">
                                         {peo.number}
                                     </span>
-                                    <h4 className="font-bold text-base text-foreground">{peo.title}</h4>
+                                    <h3 className="font-bold text-base text-foreground">{peo.title}</h3>
                                 </div>
                                 <p className="text-sm text-muted-foreground leading-relaxed pl-1">{peo.desc}</p>
                             </motion.div>
@@ -223,30 +223,30 @@ export function AboutOverviewClient() {
                 <motion.div
                     initial={{ opacity: 0, y: 30 }}
                     whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true }}
+                    viewport={{ once: true, amount: 'some' }}
                     transition={{ duration: 0.6, delay: 0.1 }}
-                    className="p-8 md:p-10 rounded-[2.5rem] border border-black/[0.08] dark:border-white/15 bg-white/90 dark:bg-[#0c0919]/90 backdrop-blur-2xl space-y-6 shadow-lg dark:shadow-[0_8px_32px_rgba(0,0,0,0.6)] relative overflow-hidden"
+                    className="p-8 md:p-10 rounded-[2.5rem] border border-black/[0.08] dark:border-white/15 bg-white/90 dark:bg-[#0c0919]/90 backdrop-blur-2xl space-y-6 shadow-lg dark:shadow-[0_8px_32px_rgba(0,0,0,0.6)] relative overflow-hidden min-w-0"
                 >
-                    <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-secondary/30 to-transparent" />
+                    <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-secondary/30 to-transparent pointer-events-none" aria-hidden="true" />
                     <h2 className="text-2xl font-black flex items-center gap-3 text-foreground">
-                        <ShieldCheck className="text-secondary" size={24} />
+                        <ShieldCheck className="text-secondary shrink-0" size={24} aria-hidden="true" />
                         Program Specific Outcomes (PSOs)
                     </h2>
                     <div className="space-y-4">
                         {psos.map((pso, i) => (
                             <motion.div
-                                key={i}
+                                key={pso.number}
                                 initial={{ opacity: 0, x: -10 }}
                                 whileInView={{ opacity: 1, x: 0 }}
-                                viewport={{ once: true }}
+                                viewport={{ once: true, amount: 'some' }}
                                 transition={{ duration: 0.4, delay: i * 0.1 }}
                                 className="p-5 rounded-2xl bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 space-y-2 hover:border-secondary/30 transition-all"
                             >
-                                <div className="flex items-center gap-2">
+                                <div className="flex items-center gap-2 flex-wrap">
                                     <span className="px-2.5 py-0.5 rounded-md bg-secondary/20 text-secondary text-xs font-black tracking-wider uppercase border border-secondary/30">
                                         {pso.number}
                                     </span>
-                                    <h4 className="font-bold text-base text-foreground">{pso.title}</h4>
+                                    <h3 className="font-bold text-base text-foreground">{pso.title}</h3>
                                 </div>
                                 <p className="text-sm text-muted-foreground leading-relaxed pl-1">{pso.desc}</p>
                             </motion.div>

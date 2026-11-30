@@ -1,15 +1,16 @@
 import type { Metadata } from 'next';
+import { buildPageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
-    title: 'Terms of Use | SHAIDS ACPCE',
+export const metadata: Metadata = buildPageMetadata({
+    title: 'Terms of Use',
     description: 'Terms of Use for the SHAIDS website — Student Hub for AI & Data Science at A. C. Patil College of Engineering.',
-    robots: { index: false, follow: false },
-};
+    path: '/terms',
+});
 
 export default function TermsPage() {
     const year = new Date().getFullYear();
     return (
-        <article className="min-h-screen pt-32 pb-20 px-4">
+        <article className="min-h-[100dvh] pt-32 pb-20 px-4">
             <div className="container mx-auto max-w-3xl prose dark:prose-invert prose-sm md:prose-base text-foreground">
                 <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight mb-2 text-foreground">Terms of Use</h1>
                 <p className="text-muted-foreground text-sm mb-8">Last updated: October {year}</p>

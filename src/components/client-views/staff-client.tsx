@@ -9,9 +9,9 @@ export function StaffClient() {
     const { staff } = useContent();
 
     return (
-        <div className="relative container mx-auto px-4 pt-32 pb-24 overflow-hidden">
+        <div className="relative container mx-auto px-4 pt-32 pb-24 overflow-x-clip">
             {/* Ambient Background Spotlight */}
-            <div className="absolute top-12 left-1/2 -translate-x-1/2 w-[700px] h-[380px] bg-primary/15 rounded-full blur-[140px] pointer-events-none -z-10" />
+            <div className="absolute top-12 left-1/2 -translate-x-1/2 w-[700px] h-[380px] bg-primary/15 rounded-full blur-[140px] pointer-events-none -z-10" aria-hidden="true" />
 
             <div className="text-center mb-16 px-4 space-y-4">
                 <motion.div
@@ -20,7 +20,7 @@ export function StaffClient() {
                     transition={{ duration: 0.5 }}
                     className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary/10 text-primary text-xs font-black uppercase tracking-widest border border-primary/20 mb-2"
                 >
-                    <GraduationCap size={15} /> Academic Mentorship
+                    <GraduationCap size={15} aria-hidden="true" /> Academic Mentorship
                 </motion.div>
 
                 <motion.h1
@@ -49,8 +49,9 @@ export function StaffClient() {
                             key={member.id}
                             initial={{ opacity: 0, y: 30 }}
                             whileInView={{ opacity: 1, y: 0 }}
-                            viewport={{ once: true }}
+                            viewport={{ once: true, amount: 'some' }}
                             transition={{ duration: 0.5, delay: idx * 0.06, ease: "easeOut" }}
+                            className="min-w-0"
                         >
                             <StaffCard
                                 id={member.id}
@@ -58,6 +59,7 @@ export function StaffClient() {
                                 designation={member.designation}
                                 image={member.image_url}
                                 email={member.email}
+                                department={member.department}
                             />
                         </motion.div>
                     ))}
@@ -70,10 +72,10 @@ export function StaffClient() {
                     className="p-16 md:p-20 text-center border border-dashed rounded-[2.5rem] border-primary/20 bg-white/70 dark:bg-primary/[0.03] backdrop-blur-xl shadow-lg dark:shadow-[0_8px_32px_rgba(0,0,0,0.4)] max-w-2xl mx-auto space-y-3"
                 >
                     <div className="w-14 h-14 rounded-2xl bg-primary/10 text-primary mx-auto flex items-center justify-center border border-primary/20">
-                        <GraduationCap size={26} />
+                        <GraduationCap size={26} aria-hidden="true" />
                     </div>
-                    <h3 className="text-lg font-bold text-foreground">Faculty Roster Updating</h3>
-                    <p className="text-sm text-muted-foreground leading-relaxed">
+                    <h2 className="text-lg font-bold text-foreground">Faculty Roster Updating</h2>
+                    <p className="text-sm text-muted-foreground leading-relaxed mx-auto">
                         The faculty &amp; staff roster is currently being synchronized for the current academic session. Stay tuned!
                     </p>
                 </motion.div>

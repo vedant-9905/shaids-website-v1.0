@@ -3,7 +3,6 @@
 import { motion } from 'framer-motion';
 import { useContent } from '@/context/content-context';
 import { TeamCard } from '@/components/team/team-card';
-import { AcademicYearToggle } from '@/components/academic-year-toggle';
 import { Users } from 'lucide-react';
 
 export function TeamClient() {
@@ -12,18 +11,18 @@ export function TeamClient() {
     const filteredTeam = team || [];
 
     return (
-        <div className="relative container mx-auto px-4 pt-32 pb-24 overflow-hidden">
+        <div className="relative container mx-auto px-4 pt-32 pb-24 overflow-x-clip">
             {/* Ambient Background Spotlight */}
-            <div className="absolute top-12 left-1/2 -translate-x-1/2 w-[700px] h-[380px] bg-sky-500/10 rounded-full blur-[140px] pointer-events-none -z-10" />
+            <div className="absolute top-12 left-1/2 -translate-x-1/2 w-[700px] h-[380px] bg-sky-500/10 rounded-full blur-[140px] pointer-events-none -z-10" aria-hidden="true" />
 
             <div className="text-center mb-16 px-4 space-y-4">
                 <motion.div
                     initial={{ opacity: 0, scale: 0.9 }}
                     animate={{ opacity: 1, scale: 1 }}
                     transition={{ duration: 0.5 }}
-                    className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sky-500/10 text-sky-600 dark:text-sky-400 text-xs font-black uppercase tracking-widest border border-sky-500/20 mb-2"
+                    className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sky-500/10 text-sky-700 dark:text-sky-400 text-xs font-black uppercase tracking-widest border border-sky-500/20 mb-2"
                 >
-                    <Users size={14} /> Student Leadership
+                    <Users size={14} aria-hidden="true" /> Student Leadership
                 </motion.div>
 
                 <motion.h1
@@ -52,8 +51,9 @@ export function TeamClient() {
                             key={member.id}
                             initial={{ opacity: 0, y: 30 }}
                             whileInView={{ opacity: 1, y: 0 }}
-                            viewport={{ once: true }}
+                            viewport={{ once: true, amount: 'some' }}
                             transition={{ duration: 0.5, delay: idx * 0.06, ease: "easeOut" }}
+                            className="min-w-0"
                         >
                             <TeamCard
                                 id={member.id}
@@ -62,6 +62,8 @@ export function TeamClient() {
                                 image={member.image_url}
                                 github={member.github}
                                 linkedin={member.linkedin}
+                                instagram={member.instagram}
+                                email={member.email}
                             />
                         </motion.div>
                     ))}
@@ -74,10 +76,10 @@ export function TeamClient() {
                     className="p-16 md:p-20 text-center border border-dashed rounded-[2.5rem] border-sky-500/20 bg-white/70 dark:bg-sky-500/[0.03] backdrop-blur-xl shadow-lg dark:shadow-[0_8px_32px_rgba(0,0,0,0.4)] max-w-2xl mx-auto space-y-3"
                 >
                     <div className="w-14 h-14 rounded-2xl bg-sky-500/10 text-sky-600 dark:text-sky-400 mx-auto flex items-center justify-center border border-sky-500/20">
-                        <Users size={26} />
+                        <Users size={26} aria-hidden="true" />
                     </div>
-                    <h3 className="text-lg font-bold text-foreground">Student Committee Updating</h3>
-                    <p className="text-sm text-muted-foreground leading-relaxed">
+                    <h2 className="text-lg font-bold text-foreground">Student Committee Updating</h2>
+                    <p className="text-sm text-muted-foreground leading-relaxed mx-auto">
                         The student council profile directory is currently being synchronized for the current academic session. Stay tuned!
                     </p>
                 </motion.div>

@@ -9,18 +9,18 @@ export function ResourcesClient() {
     const { resources } = useContent();
 
     return (
-        <div className="relative container mx-auto px-4 pt-32 pb-24 min-h-screen overflow-hidden">
+        <div className="relative container mx-auto px-4 pt-32 pb-24 min-h-[100dvh] overflow-x-clip">
             {/* Ambient Background Spotlight */}
-            <div className="absolute top-12 left-1/2 -translate-x-1/2 w-[700px] h-[380px] bg-emerald-500/10 rounded-full blur-[140px] pointer-events-none -z-10" />
+            <div className="absolute top-12 left-1/2 -translate-x-1/2 w-[700px] h-[380px] bg-emerald-500/10 rounded-full blur-[140px] pointer-events-none -z-10" aria-hidden="true" />
 
             <div className="mb-16 text-center space-y-4">
                 <motion.div
                     initial={{ opacity: 0, scale: 0.9 }}
                     animate={{ opacity: 1, scale: 1 }}
                     transition={{ duration: 0.5 }}
-                    className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/10 text-emerald-400 text-xs font-black uppercase tracking-widest border border-emerald-500/20 mb-2"
+                    className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-xs font-black uppercase tracking-widest border border-emerald-500/20 mb-2"
                 >
-                    <BookOpen size={15} /> Knowledge Base
+                    <BookOpen size={15} aria-hidden="true" /> Knowledge Base
                 </motion.div>
 
                 <motion.h1
@@ -49,8 +49,9 @@ export function ResourcesClient() {
                             key={resource.id}
                             initial={{ opacity: 0, y: 30 }}
                             whileInView={{ opacity: 1, y: 0 }}
-                            viewport={{ once: true }}
+                            viewport={{ once: true, amount: 'some' }}
                             transition={{ duration: 0.5, delay: idx * 0.07, ease: "easeOut" }}
+                            className="min-w-0"
                         >
                             <ResourceCard
                                 id={resource.id}
@@ -71,10 +72,10 @@ export function ResourcesClient() {
                     className="p-16 md:p-20 text-center border border-dashed rounded-[2.5rem] border-emerald-500/20 bg-white/70 dark:bg-emerald-500/[0.03] backdrop-blur-xl shadow-lg dark:shadow-[0_8px_32px_rgba(0,0,0,0.4)] max-w-2xl mx-auto space-y-3"
                 >
                     <div className="w-14 h-14 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 mx-auto flex items-center justify-center border border-emerald-500/20">
-                        <BookOpen size={26} />
+                        <BookOpen size={26} aria-hidden="true" />
                     </div>
-                    <h3 className="text-lg font-bold text-foreground">Knowledge Base Synchronizing</h3>
-                    <p className="text-sm text-muted-foreground leading-relaxed">
+                    <h2 className="text-lg font-bold text-foreground">Knowledge Base Synchronizing</h2>
+                    <p className="text-sm text-muted-foreground leading-relaxed mx-auto">
                         Curated notes, manuals, and academic roadmaps are currently being prepared for download. Check back shortly!
                     </p>
                 </motion.div>
