@@ -1,6 +1,6 @@
 'use client';
 import Image from 'next/image';
-import React, { use } from 'react';
+import { use } from 'react';
 import { motion } from 'framer-motion';
 import { Github, Linkedin, Instagram, Mail, ArrowLeft, User, Sparkles, Award } from 'lucide-react';
 import { Button } from '@/components/ui/button';

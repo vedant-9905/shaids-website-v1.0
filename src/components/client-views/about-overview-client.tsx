@@ -1,6 +1,5 @@
 'use client';
 
-import React from 'react';
 import { motion } from 'framer-motion';
 import { Target, Compass, BookOpen, Cpu, Database, Brain, Globe, ShieldCheck, Building2 } from 'lucide-react';
 

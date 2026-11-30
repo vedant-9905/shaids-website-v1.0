@@ -358,8 +358,6 @@ interface ContentContextType {
     saveTeamMember: (member: TeamMember) => Promise<boolean>;
     deleteTeamMember: (id: string) => Promise<boolean>;
     reorderTeamMembers: (members: TeamMember[]) => Promise<boolean>;
-    academicYear: AcademicYear;
-    setAcademicYear: (ay: AcademicYear) => void;
     saveStaffMember: (member: StaffMember) => Promise<boolean>;
     deleteStaffMember: (id: string) => Promise<boolean>;
     reorderStaffMembers: (members: StaffMember[]) => Promise<boolean>;
@@ -384,7 +382,6 @@ interface ContentContextType {
 const ContentContext = createContext<ContentContextType | null>(null);
 
 export function ContentProvider({ children }: { children: React.ReactNode }) {
-    const [academicYear, setAcademicYear] = useState<AcademicYear>('2026-27');
     const [events, setEvents] = useState<EventItem[]>([]);
     const [team, setTeam] = useState<TeamMember[]>([]);
     const [staff, setStaff] = useState<StaffMember[]>([]);
@@ -2167,8 +2164,6 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
         toppers,
         domainAwards,
         homeConfig,
-        academicYear,
-        setAcademicYear,
         loading,
         saveEvent,
         deleteEvent,
@@ -2208,7 +2203,6 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
         toppers,
         domainAwards,
         homeConfig,
-        academicYear,
         loading
     ]);
 

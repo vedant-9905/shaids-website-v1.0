@@ -41,44 +41,6 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
-
-  --animate-accordion-down: accordion-down 0.2s ease-out;
-  --animate-accordion-up: accordion-up 0.2s ease-out;
-
-  @keyframes accordion-down {
-    from {
-      height: 0;
-    }
-
-    to {
-      height: var(--radix-accordion-content-height);
-    }
-  }
-
-  @keyframes accordion-up {
-    from {
-      height: var(--radix-accordion-content-height);
-    }
-
-    to {
-      height: 0;
-    }
-  }
-
   @keyframes marquee {
     0% {
       transform: translateX(0%);
@@ -155,23 +117,6 @@
   --bg-conic: conic-gradient(from 90deg at 50% 50%, #ffffff 0%, #f4f4fe 50%, #ffffff 100%);
   --ribbon-1: conic-gradient(from 90deg at 50% 50%, #ffffff 0%, #f0f0ff 50%, #ffffff 100%);
   --ribbon-2: linear-gradient(135deg, transparent 40%, rgba(120, 50, 255, 0.04) 50%, transparent 60%);
-
-  /* Chart Colors */
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-
-  /* Sidebar */
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
 }
 
 .dark {
@@ -222,23 +167,6 @@
 
   --ribbon-1: linear-gradient(to right, rgba(0,0,0,1), rgba(15,5,32,0.8), rgba(0,0,0,1));
   --ribbon-2: linear-gradient(135deg, transparent 40%, rgba(139, 92, 246, 0.05) 50%, transparent 60%);
-
-  /* Chart Colors (Bright for dark mode) */
-  --chart-1: oklch(0.65 0.3 290);
-  --chart-2: oklch(0.70 0.25 240);
-  --chart-3: oklch(0.65 0.3 320);
-  --chart-4: oklch(0.75 0.2 150);
-  --chart-5: oklch(0.80 0.2 80);
-
-  /* Sidebar - Dark theme matching */
-  --sidebar: oklch(0.10 0.015 280);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.65 0.3 290);
-  --sidebar-primary-foreground: oklch(1 0 0);
-  --sidebar-accent: oklch(0.15 0.08 280);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(0.40 0.15 290 / 0.3);
-  --sidebar-ring: oklch(0.65 0.25 290);
 }
 
 @layer utilities {
@@ -250,31 +178,11 @@
     box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.1);
   }
 
-  .glass-card {
-    background: var(--glass-bg);
-    backdrop-filter: blur(16px);
-    border: 1px solid var(--glass-border);
-    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
-  }
-
-  .neon-border {
-    box-shadow: 0 0 10px var(--primary), inset 0 0 10px var(--primary);
-    border: 1px solid var(--primary);
-  }
-
   .text-gradient {
     background: linear-gradient(to right, var(--primary), #089cff, var(--secondary));
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
-  }
-
-  .no-scrollbar {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
-  }
-  .no-scrollbar::-webkit-scrollbar {
-    display: none;
   }
 }
 

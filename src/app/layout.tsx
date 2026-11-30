@@ -4,7 +4,6 @@ import "./globals.css";
 import { Navbar } from "@/components/ui/navbar";
 import { Footer } from "@/components/ui/footer";
 import { ThemeProvider } from "@/components/theme-provider";
-import { QueryProvider } from "@/components/providers/query-provider";
 import { MotionProvider } from "@/components/providers/motion-provider";
 import { ContentProvider } from "@/context/content-context";
 import { Toaster } from "sonner";
@@ -140,16 +139,14 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           <MotionProvider>
-            <QueryProvider>
-              <ContentProvider>
-                <Navbar />
-                <main id="main-content" className="min-h-[100dvh]">
-                  {children}
-                </main>
-                <Footer />
-                <Toaster richColors position="top-right" />
-              </ContentProvider>
-            </QueryProvider>
+            <ContentProvider>
+              <Navbar />
+              <main id="main-content" className="min-h-[100dvh]">
+                {children}
+              </main>
+              <Footer />
+              <Toaster richColors position="top-right" />
+            </ContentProvider>
           </MotionProvider>
         </ThemeProvider>
         <SpeedInsights />

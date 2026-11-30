@@ -1,6 +1,6 @@
 'use client';
 
-import React, { use } from 'react';
+import { use } from 'react';
 import { motion } from 'framer-motion';
 import { BookOpen, Compass, FileText, Wrench, ArrowLeft, Download, ExternalLink, ShieldCheck, Share2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';

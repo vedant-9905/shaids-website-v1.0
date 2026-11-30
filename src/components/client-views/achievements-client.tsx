@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Award, Trophy, Star, GraduationCap, ArrowRight, Sparkles, Filter, Flame, Cpu, Music } from 'lucide-react';
