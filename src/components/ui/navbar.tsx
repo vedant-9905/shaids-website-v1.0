@@ -76,7 +76,7 @@ export function Navbar() {
                 )}
             </AnimatePresence>
 
-            <div className="relative z-40 w-full container mx-auto rounded-full glass-nav bg-white/80 dark:bg-[#070512]/80 backdrop-blur-3xl border border-black/[0.08] dark:border-white/20 shadow-[0_8px_30px_rgba(0,0,0,0.06)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.6)] flex items-center justify-between px-6 py-3 transition-all duration-300 hover:bg-white/90 dark:hover:bg-[#070512]/90 hover:border-black/20 dark:hover:border-white/30">
+            <div className="relative z-40 w-full container mx-auto rounded-full bg-white/25 dark:bg-black/30 backdrop-blur-2xl backdrop-saturate-150 border border-black/10 dark:border-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_8px_32px_rgba(0,0,0,0.08)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_8px_32px_rgba(0,0,0,0.5)] flex items-center justify-between px-6 py-3 transition-all duration-300 hover:bg-white/35 dark:hover:bg-black/40 hover:border-black/20 dark:hover:border-white/30">
 
                 {/* Left group: Logo + Separator + Nav */}
                 <div className="flex items-center gap-4 min-w-0">
@@ -173,7 +173,7 @@ export function Navbar() {
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: -8, scale: 0.97 }}
                         transition={{ duration: 0.2, ease: 'easeOut' }}
-                        className="md:hidden absolute top-20 left-4 right-4 rounded-2xl overflow-hidden glass bg-white/95 dark:bg-[#0c0919]/95 backdrop-blur-3xl border border-black/[0.08] dark:border-white/20 shadow-2xl origin-top z-40"
+                        className="md:hidden absolute top-20 left-4 right-4 rounded-2xl overflow-hidden bg-white/75 dark:bg-[#070512]/70 backdrop-blur-2xl backdrop-saturate-150 border border-black/10 dark:border-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_20px_50px_rgba(0,0,0,0.25)] origin-top z-40"
                     >
                         <nav className="flex flex-col p-4 gap-1" aria-label="Mobile navigation">
                             {navLinks.map(link => {
