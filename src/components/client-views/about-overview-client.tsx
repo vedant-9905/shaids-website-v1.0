@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { motion } from 'framer-motion';
 import { Target, Compass, BookOpen, Cpu, Database, Brain, Globe, ShieldCheck, Building2 } from 'lucide-react';
 
@@ -66,30 +67,51 @@ export function AboutOverviewClient() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 'some' }}
                 transition={{ duration: 0.6, ease: "easeOut" }}
-                className="p-8 md:p-12 rounded-[2.5rem] border border-black/10 dark:border-white/10 bg-white/80 dark:bg-[#07070f]/90 backdrop-blur-xl shadow-xl dark:shadow-2xl relative overflow-hidden space-y-6"
+                className="p-8 md:p-12 rounded-[2.5rem] border border-black/10 dark:border-white/10 bg-white/80 dark:bg-[#07070f]/90 backdrop-blur-xl shadow-xl dark:shadow-2xl relative overflow-hidden"
             >
                 <div className="absolute top-0 right-0 w-80 h-80 bg-primary/10 rounded-full blur-3xl pointer-events-none" aria-hidden="true" />
                 <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-primary/30 to-transparent pointer-events-none" aria-hidden="true" />
 
-                <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-2xl bg-primary/20 flex items-center justify-center text-primary border border-primary/30 shrink-0">
-                        <Building2 size={22} aria-hidden="true" />
-                    </div>
-                    <span className="px-3.5 py-1 rounded-full bg-primary/20 text-primary text-xs font-black border border-primary/30 uppercase tracking-[0.2em]">
-                        About Department
-                    </span>
-                </div>
+                <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto] gap-8 lg:gap-12 items-center relative z-10">
+                    <div className="space-y-6 min-w-0">
+                        <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-2xl bg-primary/20 flex items-center justify-center text-primary border border-primary/30 shrink-0">
+                                <Building2 size={22} aria-hidden="true" />
+                            </div>
+                            <span className="px-3.5 py-1 rounded-full bg-primary/20 text-primary text-xs font-black border border-primary/30 uppercase tracking-[0.2em]">
+                                About Department
+                            </span>
+                        </div>
 
-                <div className="space-y-4 text-sm md:text-base text-muted-foreground leading-relaxed font-normal">
-                    <p>
-                        The Department of Artificial Intelligence &amp; Data Science (AI&amp;DS) was established in <strong className="text-foreground font-semibold">2021</strong> with an initial intake of 60 students. In recognition of the growing demand for AI professionals and the department&apos;s steady academic progress, the intake was expanded to <strong className="text-amber-600 dark:text-amber-300 font-semibold">120 students</strong> from the Academic Year <strong className="text-foreground font-semibold">2024–25</strong>.
-                    </p>
-                    <p>
-                        The department is committed to providing quality education in Artificial Intelligence, Machine Learning, Data Science, Deep Learning, Computer Vision, and emerging technologies through an industry-oriented curriculum that combines strong theoretical foundations with practical learning.
-                    </p>
-                    <p>
-                        Supported by modern laboratories and a team of qualified, dedicated faculty members, the department fosters innovation, research, technical excellence, and holistic student development. Students actively participate in projects, internships, workshops, seminars, hackathons, coding competitions, certification programs, and research activities.
-                    </p>
+                        <div className="space-y-4 text-sm md:text-base text-muted-foreground leading-relaxed font-normal">
+                            <p>
+                                The Department of Artificial Intelligence &amp; Data Science (AI&amp;DS) was established in <strong className="text-foreground font-semibold">2021</strong> with an initial intake of 60 students. In recognition of the growing demand for AI professionals and the department&apos;s steady academic progress, the intake was expanded to <strong className="text-amber-600 dark:text-amber-300 font-semibold">120 students</strong> from the Academic Year <strong className="text-foreground font-semibold">2024–25</strong>.
+                            </p>
+                            <p>
+                                The department is committed to providing quality education in Artificial Intelligence, Machine Learning, Data Science, Deep Learning, Computer Vision, and emerging technologies through an industry-oriented curriculum that combines strong theoretical foundations with practical learning.
+                            </p>
+                            <p>
+                                Supported by modern laboratories and a team of qualified, dedicated faculty members, the department fosters innovation, research, technical excellence, and holistic student development. Students actively participate in projects, internships, workshops, seminars, hackathons, coding competitions, certification programs, and research activities.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div className="flex items-center justify-center lg:justify-end">
+                        <div className="relative w-44 h-44 sm:w-52 sm:h-52 lg:w-64 lg:h-64 flex items-center justify-center">
+                            <div
+                                aria-hidden="true"
+                                className="absolute inset-2 rounded-full bg-primary/20 dark:bg-primary/25 blur-3xl pointer-events-none"
+                            />
+                            <Image
+                                src="/images/shaids-logo.png"
+                                alt="SHAIDS — Student's Hub for Artificial Intelligence & Data Science Logo"
+                                fill
+                                sizes="(max-width: 640px) 176px, (max-width: 1024px) 208px, 256px"
+                                className="object-contain relative z-10 drop-shadow-[0_0_28px_rgba(139,92,246,0.22)] dark:drop-shadow-[0_0_32px_rgba(255,255,255,0.16)]"
+                                priority
+                            />
+                        </div>
+                    </div>
                 </div>
             </motion.div>
 
