@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useContent } from '@/context/content-context';
+import { DetailLoadingState } from '@/components/ui/detail-loading-state';
 import { formatDisplayDate, sanitizeSafeUrl } from '@/lib/utils';
 
 const ShareModal = dynamic(
@@ -17,11 +18,15 @@ const ShareModal = dynamic(
 
 export function EventsDetailClient({ params }: { params: Promise<{ id: string }> }) {
     const { id } = use(params);
-    const { events } = useContent();
+    const { events, loading, synced } = useContent();
     const [shareOpen, setShareOpen] = useState(false);
     const [activeGalleryIndex, setActiveGalleryIndex] = useState(0);
 
     const event = (events || []).find(e => e.id === id);
+
+    if (!event && (loading || !synced)) {
+        return <DetailLoadingState label="Loading event details..." />;
+    }
 
     if (!event) {
         return (

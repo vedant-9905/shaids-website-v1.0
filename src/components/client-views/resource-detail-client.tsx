@@ -6,14 +6,19 @@ import { BookOpen, Compass, FileText, Wrench, ArrowLeft, Download, ExternalLink,
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { useContent } from '@/context/content-context';
+import { DetailLoadingState } from '@/components/ui/detail-loading-state';
 import { sanitizeSafeUrl } from '@/lib/utils';
 import { toast } from 'sonner';
 
 export function ResourceDetailClient({ params }: { params: Promise<{ id: string }> }) {
     const { id } = use(params);
-    const { resources } = useContent();
+    const { resources, loading, synced } = useContent();
 
     const resource = (resources || []).find(r => r.id === id);
+
+    if (!resource && (loading || !synced)) {
+        return <DetailLoadingState label="Loading resource details..." />;
+    }
 
     if (!resource) {
         return (
