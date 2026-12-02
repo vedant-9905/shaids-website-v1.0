@@ -353,6 +353,7 @@ interface ContentContextType {
     domainAwards: DomainAwardItem[];
     homeConfig: HomeConfig;
     loading: boolean;
+    synced: boolean;
     saveEvent: (event: EventItem) => Promise<boolean>;
     deleteEvent: (id: string) => Promise<boolean>;
     saveTeamMember: (member: TeamMember) => Promise<boolean>;
@@ -395,6 +396,7 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
     const [domainAwards, setDomainAwards] = useState<DomainAwardItem[]>([]);
     const [homeConfig, setHomeConfig] = useState<HomeConfig>(DEFAULT_HOME_CONFIG);
     const [loading, setLoading] = useState(true);
+    const [synced, setSynced] = useState(false);
 
     // Broadcast instant sync signals across all open tabs/windows
     const broadcastSync = useCallback((message: SyncMessage = { type: 'SYNC_REFRESH' }) => {
@@ -916,12 +918,21 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
             }
 
             if (!isSupabaseConfigured || !supabase) {
-                if (isMounted) setLoading(false);
+                if (isMounted) {
+                    setLoading(false);
+                    setSynced(true);
+                }
                 return;
             }
 
-            await refreshContent();
-            if (isMounted) setLoading(false);
+            try {
+                await refreshContent();
+            } finally {
+                if (isMounted) {
+                    setLoading(false);
+                    setSynced(true);
+                }
+            }
         };
 
         // Queue in microtask to prevent cascading synchronous render during effect mounting
@@ -2165,6 +2176,7 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
         domainAwards,
         homeConfig,
         loading,
+        synced,
         saveEvent,
         deleteEvent,
         saveTeamMember,
@@ -2203,7 +2215,8 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
         toppers,
         domainAwards,
         homeConfig,
-        loading
+        loading,
+        synced
     ]);
 
     return (
