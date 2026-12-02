@@ -6,13 +6,18 @@ import { Github, Linkedin, Instagram, Mail, ArrowLeft, User, Sparkles, Award } f
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { useContent } from '@/context/content-context';
+import { DetailLoadingState } from '@/components/ui/detail-loading-state';
 import { sanitizeSafeUrl } from '@/lib/utils';
 
 export function TeamDetailClient({ params }: { params: Promise<{ id: string }> }) {
     const { id } = use(params);
-    const { team } = useContent();
+    const { team, loading, synced } = useContent();
 
     const member = (team || []).find(m => m.id === id);
+
+    if (!member && (loading || !synced)) {
+        return <DetailLoadingState label="Loading team profile..." />;
+    }
 
     if (!member) {
         return (

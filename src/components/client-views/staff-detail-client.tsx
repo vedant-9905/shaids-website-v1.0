@@ -6,12 +6,17 @@ import { Mail, ArrowLeft, User, Award, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { useContent } from '@/context/content-context';
+import { DetailLoadingState } from '@/components/ui/detail-loading-state';
 
 export function StaffDetailClient({ params }: { params: Promise<{ id: string }> }) {
     const { id } = use(params);
-    const { staff } = useContent();
+    const { staff, loading, synced } = useContent();
 
     const member = (staff || []).find(s => s.id === id);
+
+    if (!member && (loading || !synced)) {
+        return <DetailLoadingState label="Loading faculty profile..." />;
+    }
 
     if (!member) {
         return (
